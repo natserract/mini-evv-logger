@@ -1,6 +1,58 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+coverage
+
+# next.js
+.next/
+out/
+
+# production
+build
+
+# misc
+.DS_Store
+*.pem
+
+.idea/*
+.idea/
+
+# Logs
+npm-debug.log
+debug
+.clinic
+*.log*
+# Logs
+logs
+*.log
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env
+.env.dev
+.env.prod
+
+# vercel
+.vercel
+.swc
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
 # Binaries for programs and plugins
 *.exe
 *.exe~
@@ -8,6 +60,7 @@
 *.so
 *.dylib
 
+<<<<<<< HEAD
 # Test binary, built with `go test -c`
 *.test
 
@@ -30,3 +83,18 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+=======
+.go/
+.go-cache/
+
+tmp/
+air
+
+/bin/
+/build/
+
+id_rsa
+id_rsa.pub
+
+assignment.pdf
+>>>>>>> f1bc03e (chore: structured project)
