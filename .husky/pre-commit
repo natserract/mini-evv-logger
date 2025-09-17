@@ -1,4 +1,83 @@
 #!/usr/bin/env sh
 . "$(dirname -- "$0")/_/husky.sh"
 
-echo "Precommit"
+echo "Running pre-commit"
+
+# get the list of modified files
+files=$(git diff --cached --name-only)
+
+# check if services or ui directory is modified
+services_modified=false
+ui_modified=false
+
+for file in $files
+do
+    # Use POSIX compliant pattern matching
+    case "$file" in
+        *.go)
+            # set services_modified flag to true
+            services_modified=true
+            ;;
+        schema/*)
+                # set services_modified flag to true for schema directory
+                services_modified=true
+                ;;
+        ui/*)
+            # set ui_modified flag to true
+            ui_modified=true
+            ;;
+    esac
+done
+
+# run linters based on the modified modules
+if $services_modified; then
+    # Get current git branch
+    current_branch=$(git rev-parse --abbrev-ref HEAD)
+
+     if [ "$current_branch" != "dev" ]; then
+        echo "Go Tidy"
+        make tidy || exit 1;
+    else
+        echo "Skipping Go Tidy on dev branch"
+    fi
+
+    echo "Running Go linter on services module"
+
+    make lint || {
+            echo "Linting failed. Please fix the linting errors and try again."
+            exit 1
+        }
+fi
+
+if $ui_modified; then
+    echo "Running ESLint on web module"
+    pnpm lint-staged
+
+    echo "Running unit tests check"
+    modified_files=$(git diff --cached --name-only -- utils | grep -v '\.spec\.ts$' || true)
+
+    if [ -n "$modified_files" ]; then
+        for file in $modified_files; do
+            test_file="${file%.*}.spec.ts"
+            echo "Checking for test file: $test_file"
+
+            # check if the test file exists
+            if [ -f "../$test_file" ]; then
+                echo "Detected changes in $file, running corresponding unit tests..."
+                pnpm test "../$test_file"
+
+                if [ $? -ne 0 ]; then
+                    echo "Unit tests failed. Please fix the errors before committing."
+                    exit 1
+                fi
+                echo "Unit tests for $file passed."
+            else
+                echo "Warning: $file does not have a corresponding test file."
+            fi
+
+        done
+        echo "All unit tests for modified web/utils files have passed."
+    fi
+
+    cd ../
+fi
