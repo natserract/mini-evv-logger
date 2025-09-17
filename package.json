@@ -1,55 +1,55 @@
 {
-  "name": "mini-evv-logger",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "private": true,
-  "author": {
-    "name": "Alfin",
-    "email": "alfins132@gmail.com"
-  },
-  "scripts": {
-    "dev": "pnpm -r dev",
-    "lint": "pnpm -r lint",
-    "lint:fix": "pnpm -r lint:fix",
-    "build": "pnpm -r --stream build",
-    "build:watch": "pnpm -r --parallel build:watch",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "format": "prettier --write \"**/*.{ts,tsx,md,yaml,yml,json,scss}\"",
-    "prepare": "husky install"
-  },
-  "keywords": [],
-  "license": "ISC",
-  "devDependencies": {
-    "@eslint/eslintrc": "^3",
-    "cross-env": "^7.0.3",
-    "eslint": "^9",
-    "eslint-config-next": "15.2.3",
-    "eslint-config-prettier": "^9.1.0",
-    "husky": "^8.0.0",
-    "lint-staged": "^15.5.0",
-    "prettier": "^3.5.3",
-    "typescript": "^5",
-    "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^2.1.9"
-  },
-  "lint-staged": {
-    "**/*.{js,ts,jsx,tsx,scss}": [
-      "pnpm format",
-      "pnpm lint"
-    ],
-    "*.{json,yaml,yml,scss}": [
-      "pnpm format"
-    ]
-  },
-  "engines": {
-    "node": ">=18",
-    "pnpm": ">=8.15.8",
-    "npm": "please-use-pnpm",
-    "yarn": "please-use-pnpm"
-  },
-  "packageManager": "pnpm@8.15.8",
-  "dependencies": {
-    "dotenv": "^16.4.7"
-  }
+    "name": "mini-evv-logger",
+    "version": "1.0.0",
+    "description": "",
+    "main": "index.js",
+    "private": true,
+    "author": {
+        "name": "Alfin",
+        "email": "alfins132@gmail.com"
+    },
+    "scripts": {
+        "dev": "pnpm -r dev",
+        "lint": "pnpm -r lint",
+        "lint:fix": "pnpm -r lint:fix",
+        "build": "pnpm -r --stream build",
+        "build:watch": "pnpm -r --parallel build:watch",
+        "test": "echo \"Error: no test specified\" && exit 1",
+        "format": "prettier --write \"**/*.{ts,tsx,md,yaml,yml,json,scss}\"",
+        "prepare": "husky install"
+    },
+    "keywords": [],
+    "license": "ISC",
+    "devDependencies": {
+        "@eslint/eslintrc": "^3",
+        "cross-env": "^7.0.3",
+        "eslint": "^9",
+        "eslint-config-next": "15.2.3",
+        "eslint-config-prettier": "^9.1.0",
+        "husky": "^8.0.0",
+        "lint-staged": "^15.5.0",
+        "prettier": "^3.5.3",
+        "typescript": "^5",
+        "vite-tsconfig-paths": "^5.1.4",
+        "vitest": "^2.1.9"
+    },
+    "lint-staged": {
+        "**/*.{js,ts,jsx,tsx,scss}": [
+            "pnpm format",
+            "pnpm lint"
+        ],
+        "*.{json,yaml,yml,scss}": [
+            "pnpm format"
+        ]
+    },
+    "engines": {
+        "node": ">=18",
+        "pnpm": ">=8.15.8",
+        "npm": "please-use-pnpm",
+        "yarn": "please-use-pnpm"
+    },
+    "packageManager": "pnpm@8.15.8",
+    "dependencies": {
+        "dotenv": "^16.4.7"
+    }
 }
