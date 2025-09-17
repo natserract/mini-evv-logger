@@ -1,12 +1,24 @@
 -include .env
+
 export CGO_ENABLED ?= 1
 export GOOS = $(shell go env GOOS)
-
 
 GOTESTSUM_VERSION = 1.9.0
 GOLANGCI_VERSION = 1.62.0
 BASE_DIRS = .
 ROOT_DIR := $(shell pwd)
+
+run-api:
+	bash ./scripts/run.sh core
+
+dev-api:
+	bash ./scripts/run.sh core dev
+
+migrate-up:
+	goose -s -v -dir schema/postgres/migrations postgres "postgresql://postgres:postgres@localhost:5432/mini_evv" up
+
+migrate-down:
+	goose -s -v -dir schema/postgres/migrations postgres "postgresql://postgres:postgres@localhost:5432/mini_evv" down
 
 tidy:
 	@MODULE_DIRS=$$(find $(BASE_DIRS) -type d \( -name '.go' -o -name '.go-cache' \) -prune -o -name 'go.mod' -exec dirname {} \; | sort -u); \

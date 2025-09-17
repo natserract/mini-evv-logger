@@ -2,14 +2,6 @@ package errs
 
 import (
 	"errors"
-	"fmt"
-	"net/http"
-
-	"github.com/cloudwego/hertz/pkg/app"
-	"github.com/cloudwego/hertz/pkg/protocol/consts"
-	"github.com/natserract/mini-evv-logger/pkg/apiresponse"
-	"github.com/natserract/mini-evv-logger/pkg/logger"
-	"github.com/natserract/mini-evv-logger/pkg/sentryutil"
 )
 
 // AppError defines general error's throughout the system
@@ -95,82 +87,4 @@ var ErrorDescriptions = map[AppError]string{
 	ErrCannotDeletePrimaryRoomType:   "Cannot delete primary room type",
 	ErrCheckOutDateOutOfRange:        "Check-out date cannot be more than 31 days from checkInDate",
 	ErrTooManyRequests:               "You have sent too many requests in a given amount of time",
-}
-
-type HandleErrorParams struct {
-	Log           logger.Logger
-	ErrorMappings map[error]string
-	EndpointName  string
-}
-
-func HandleErrorWithContext(
-	c *app.RequestContext,
-	err error,
-	params *HandleErrorParams,
-) {
-	var errDescriptions = make(map[error]string)
-
-	// Append common system errors
-	for err, description := range ErrorDescriptions {
-		errDescriptions[err] = description
-	}
-
-	if params != nil && params.ErrorMappings != nil {
-		for err, description := range params.ErrorMappings {
-			errDescriptions[err] = description
-		}
-	}
-
-	// Check error relation
-	for mappedErr, _ := range errDescriptions {
-		if errors.Is(err, mappedErr) {
-			if params != nil && params.Log != nil {
-				endpointName := params.EndpointName
-				if params.EndpointName == "" {
-					params.EndpointName = "httpRequest"
-				}
-
-				params.Log.Errorf(fmt.Sprintf("[%s_handler.Send] err: %v", endpointName, err))
-			}
-
-			c.JSON(http.StatusBadRequest, apiresponse.ErrResponse{
-				Code:    ErrInvalidRequest.Error(),
-				Status:  consts.StatusBadRequest,
-				Message: err.Error(),
-			})
-
-			return
-		}
-	}
-
-	// Handle unknown errors
-	if params != nil && params.Log != nil {
-		endpointName := params.EndpointName
-		if params.EndpointName == "" {
-			params.EndpointName = "httpRequest"
-		}
-
-		params.Log.Errorf(fmt.Sprintf("[%s_handler.Send] err: %v", endpointName, err))
-	}
-	sentryutil.SentryErrorWithContext(err, c)
-
-	c.JSON(http.StatusInternalServerError, apiresponse.ErrResponse{
-		Code:    ErrServerError.Error(),
-		Status:  http.StatusInternalServerError,
-		Message: ErrorDescriptions[ErrServerError],
-	})
-	return
-}
-
-// ConcatenateMaps takes multiple map[error]string and combines them into one.
-func ConcatenateMaps(maps ...map[error]string) map[error]string {
-	combined := make(map[error]string)
-
-	for _, m := range maps {
-		for key, value := range m {
-			combined[key] = value
-		}
-	}
-
-	return combined
 }

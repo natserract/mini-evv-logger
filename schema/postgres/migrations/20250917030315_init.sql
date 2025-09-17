@@ -1,0 +1,210 @@
+-- +goose Up
+-- +goose StatementBegin
+-- schedules, schedule_events, tasks
+
+-- users
+CREATE TABLE users (
+    id varchar(50) DEFAULT nanoid('user_'),
+    is_superuser bool DEFAULT false NOT NULL,
+    "name" varchar(150) NOT NULL,
+    username varchar(150) NOT NULL,
+    email varchar(255) NOT NULL,
+    password_hash varchar(255) NOT NULL,
+    email_verified bool DEFAULT false NULL,
+    avatar_url varchar(255) NULL,
+    phone_number varchar(512) NULL,
+    whatsapp_number varchar(512) NULL,
+    created_at timestamptz DEFAULT CURRENT_TIMESTAMP NULL,
+    updated_at timestamptz DEFAULT CURRENT_TIMESTAMP NULL,
+    deleted_at timestamp NULL,
+    CONSTRAINT users_pkey PRIMARY KEY (id),
+    CONSTRAINT users_username_email_key UNIQUE (username, email)
+);
+
+CREATE INDEX idx_users_id ON users(id);
+CREATE INDEX idx_users_username ON users(username);
+CREATE INDEX idx_users_email ON users(email);
+
+-- schedules
+DROP TYPE IF EXISTS schedule_level_enum;
+CREATE TYPE schedule_level_enum AS ENUM (
+	'high',
+	'medium',
+	'low');
+
+DROP TYPE IF EXISTS schedule_type_enum;
+CREATE TYPE schedule_type_enum AS ENUM (
+		'periodic',
+		'one-time');
+
+DROP TYPE IF EXISTS schedule_interval_enum;
+CREATE TYPE schedule_interval_enum AS ENUM (
+			'second',
+			'minute',
+			'hour',
+			'day',
+			'week',
+			'month',
+			'quarter',
+			'year',
+			'decade',
+			'unset');
+
+DROP TYPE IF EXISTS schedule_status_enum;
+CREATE TYPE schedule_status_enum AS ENUM (
+			'scheduled',
+			'in_progress',
+			'completed',
+			'cancelled');
+
+CREATE TABLE schedules (
+    id varchar(50) DEFAULT nanoid('sch_'),
+    user_id varchar(50) NOT NULL REFERENCES users(id),
+    "name" varchar(100) NOT NULL,
+    "type" schedule_type_enum NOT NULL,
+    status schedule_status_enum NOT NULL,
+    start_date timestamptz NOT NULL,
+    start_time timestamptz NULL,
+    end_date timestamptz NULL,
+    end_time timestamptz NULL,
+    -- For example, if the interval is per week, but the start day is a specific day, such as Tuesday.
+    -- Then, every Tuesday within a one-week period, Tuesday and the following Tuesday, this schedule will run.
+    -- Note: This schedule is suitable for `periodic` schedule types.
+    start_day SMALLINT CHECK (start_day BETWEEN 1 AND 7) NULL,
+    "interval" schedule_interval_enum DEFAULT 'day' NULL,
+    interval_unit int4 NULL, -- X interval (e.g. 2 days, 3 weeks)
+
+    -- Geo location
+    latitude double precision,
+    longitude double precision,
+    address text NULL,
+    city VARCHAR(100),
+    region VARCHAR(100),
+    state VARCHAR(100),
+    postcode VARCHAR(20),
+    country VARCHAR(100),
+    timezone VARCHAR(50),
+    gmap_iframe_url TEXT NOT NULL,
+
+    "level" schedule_level_enum NOT NULL,
+    description text NULL,
+    video_url text NULL,
+    thumbnail_url text NULL,
+    created_at timestamp DEFAULT CURRENT_TIMESTAMP NULL,
+    updated_at timestamp DEFAULT CURRENT_TIMESTAMP NULL,
+    deleted_at timestamp NULL,
+    CONSTRAINT schedules_pkey PRIMARY KEY (id)
+);
+
+CREATE INDEX idx_schedules_user_id ON schedules(user_id);
+CREATE INDEX idx_schedules_status ON schedules(status);
+CREATE INDEX idx_schedules_type ON schedules("type");
+
+-- Full-text search index for name and description
+CREATE INDEX idx_schedules_name_gin ON schedules USING gin(to_tsvector('english', "name"));
+CREATE INDEX idx_schedules_description_gin ON schedules USING gin(to_tsvector('english', description))
+WHERE description IS NOT NULL;
+
+-- tasks
+DROP TYPE IF EXISTS task_status_enum;
+CREATE TYPE task_status_enum AS ENUM (
+		'not_started',
+		'in_progress',
+		'completed',
+		'cancelled');
+
+CREATE TABLE tasks(
+    id varchar(50) DEFAULT nanoid('task_'),
+    schedule_id varchar(50) NOT NULL,
+    "name" varchar(100) NOT NULL,
+    description text NOT NULL,
+    status task_status_enum NOT NULL DEFAULT 'not_started',
+    completed_at timestamptz NULL,
+    cancelled_at timestamptz NULL,
+    notes text NULL, -- required if status is 'cancelled', it can either from system or user
+    created_at timestamptz DEFAULT CURRENT_TIMESTAMP NULL,
+    updated_at timestamptz DEFAULT CURRENT_TIMESTAMP NULL,
+    deleted_at timestamp NULL,
+    CONSTRAINT tasks_pkey PRIMARY KEY (id),
+    CONSTRAINT tasks_schedule_id_fkey FOREIGN KEY (schedule_id) REFERENCES schedules(id)
+);
+
+CREATE INDEX idx_tasks_schedule_id ON tasks(schedule_id);
+CREATE INDEX idx_tasks_status ON tasks(status);
+
+-- Status transition tracking
+CREATE INDEX idx_tasks_status_transitions ON tasks(status, updated_at);
+CREATE INDEX idx_tasks_completion_date_range ON tasks(completed_at, status)
+WHERE completed_at IS NOT NULL;
+
+-- Full-text search indexes (PostgreSQL)
+CREATE INDEX idx_tasks_name_gin ON tasks USING gin(to_tsvector('english', "name"));
+CREATE INDEX idx_tasks_description_gin ON tasks USING gin(to_tsvector('english', description));
+CREATE INDEX idx_tasks_notes_gin ON tasks USING gin(to_tsvector('english', notes))
+WHERE notes IS NOT NULL;
+
+CREATE INDEX idx_tasks_created_at ON tasks(created_at);
+CREATE INDEX idx_tasks_updated_at ON tasks(updated_at);
+CREATE INDEX idx_tasks_deleted_at ON tasks(deleted_at)
+WHERE deleted_at IS NOT NULL;
+
+-- schedule_events
+CREATE TABLE schedule_events (
+    id varchar(50) DEFAULT nanoid('sch_event_'),
+    schedule_id VARCHAR(50) NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
+    task_id VARCHAR(50) NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    user_id VARCHAR(50) NULL REFERENCES users(id), -- who triggered the change
+    event_type VARCHAR(50) NOT NULL, -- e.g. 'task_created', 'task_updated', 'task_completed', 'task_cancelled'
+    old_status task_status_enum NULL,
+    new_status task_status_enum NULL,
+    notes TEXT NULL,
+    metadata JSONB NULL,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+CREATE OR REPLACE FUNCTION log_task_update()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Only log if status or notes changed
+    IF (NEW.status IS DISTINCT FROM OLD.status OR NEW.notes IS DISTINCT FROM OLD.notes) THEN
+        INSERT INTO schedule_events (
+            schedule_id,
+            task_id,
+            user_id,
+            event_type,
+            old_status,
+            new_status,
+            notes,
+            metadata
+        ) VALUES (
+            NEW.schedule_id,
+            NEW.id,
+            NULL, -- optionally set via app/user session
+            'task_updated',
+            OLD.status,
+            NEW.status,
+            NEW.notes,
+            jsonb_build_object(
+                'updated_at', now(),
+                'changed_fields', hstore(NEW.*) - hstore(OLD.*) -- requires hstore extension
+            )
+        );
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_log_task_update
+AFTER UPDATE ON tasks
+FOR EACH ROW
+EXECUTE FUNCTION log_task_update();
+
+-- +goose StatementEnd
+
+-- +goose Down
+-- +goose StatementBegin
+DROP TABLE schedule_events;
+DROP TABLE tasks;
+DROP TABLE schedules;
+DROP TABLE users;
+-- +goose StatementEnd

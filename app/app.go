@@ -14,7 +14,7 @@ import (
 	"github.com/go-playground/validator"
 	"github.com/hertz-contrib/cors"
 	"github.com/hertz-contrib/hertzsentry"
-	appConfig "github.com/natserract/mini-evv-logger/config"
+	appconfig "github.com/natserract/mini-evv-logger/config"
 	"github.com/natserract/mini-evv-logger/pkg/config"
 	"github.com/natserract/mini-evv-logger/pkg/database/postgres"
 	"github.com/natserract/mini-evv-logger/pkg/environment"
@@ -24,7 +24,6 @@ import (
 	"github.com/natserract/mini-evv-logger/pkg/logger"
 	"github.com/natserract/mini-evv-logger/pkg/logger/external/fxlog"
 	"github.com/natserract/mini-evv-logger/pkg/sentryutil"
-	"github.com/natserract/mini-evv-logger/schema/postgres/gen"
 	"go.uber.org/fx"
 )
 
@@ -63,14 +62,10 @@ func NewApp() *fx.App {
 
 func (a *App) RegisterSharedModules() fx.Option {
 	return fx.Options(
-		appConfig.Module,
+		appconfig.Module,
 		hertz.Module,
 		postgres.Module,
 		fx.Provide(validator.New),
-		// Register sqlc querier
-		fx.Provide(func() gen.Querier {
-			return gen.New()
-		}),
 	)
 }
 
@@ -80,11 +75,11 @@ func (a *App) RegisterFeatureModules() fx.Option {
 
 func (a *App) RegisterRootEndpoints() fx.Option {
 	return fx.Invoke(
-		func(lc fx.Lifecycle, server contracts.HertzHttpServer, cfg *appConfig.Config, env environment.Environment, dal *postgres.Postgres, log logger.Logger) error {
+		func(lc fx.Lifecycle, server contracts.HertzHttpServer, cfg *appconfig.Config, env environment.Environment, log logger.Logger) error {
 			// Initialize sentry
 			lc.Append(fx.Hook{
 				OnStart: func(context.Context) error {
-					sentryutil.InitSentry(cfg.SentryDsn, "davvel-core-service", env)
+					sentryutil.InitSentry(cfg.SentryDsn, "app-core-service", env)
 					return nil
 				},
 				OnStop: func(ctx context.Context) error {

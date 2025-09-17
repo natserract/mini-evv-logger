@@ -65,16 +65,10 @@ const (
 	// TokenTypeSessionToken is the session_token type used for browser session
 	TokenTypeSessionToken = "session_token"
 
-	// StripeSignature is the header send by the stripe webhook to verify authenticity
-	StripeSignature = "Stripe-Signature"
-	CalrySignature  = "x-calry-webhook-signature"
-	Dev             = "development"
-	Staging         = "staging"
-	Test            = "test"
-	Production      = "production"
-
-	// Xendit
-	XenditCallbackSignature = "x-callback-token"
+	Dev        = "development"
+	Staging    = "staging"
+	Test       = "test"
+	Production = "production"
 
 	// constants
 	InvoiceTransactionTypeSubscription = "subscription"

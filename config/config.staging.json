@@ -15,10 +15,10 @@
         "ignoreLogUrls": ["metrics"]
     },
     "database": {
-        "host": "dev-database.amazonaws.com",
+        "host": "localhost",
         "port": 5432,
         "user": "postgres",
-        "password": "password",
-        "dbName": "mini-evv"
+        "password": "postgres",
+        "dbName": "mini_evv"
     }
 }

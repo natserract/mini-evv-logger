@@ -3,3 +3,308 @@
 //   sqlc v1.28.0
 
 package gen
+
+import (
+	"database/sql/driver"
+	"fmt"
+
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+type ScheduleIntervalEnum string
+
+const (
+	ScheduleIntervalEnumSecond  ScheduleIntervalEnum = "second"
+	ScheduleIntervalEnumMinute  ScheduleIntervalEnum = "minute"
+	ScheduleIntervalEnumHour    ScheduleIntervalEnum = "hour"
+	ScheduleIntervalEnumDay     ScheduleIntervalEnum = "day"
+	ScheduleIntervalEnumWeek    ScheduleIntervalEnum = "week"
+	ScheduleIntervalEnumMonth   ScheduleIntervalEnum = "month"
+	ScheduleIntervalEnumQuarter ScheduleIntervalEnum = "quarter"
+	ScheduleIntervalEnumYear    ScheduleIntervalEnum = "year"
+	ScheduleIntervalEnumDecade  ScheduleIntervalEnum = "decade"
+	ScheduleIntervalEnumUnset   ScheduleIntervalEnum = "unset"
+)
+
+func (e *ScheduleIntervalEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ScheduleIntervalEnum(s)
+	case string:
+		*e = ScheduleIntervalEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ScheduleIntervalEnum: %T", src)
+	}
+	return nil
+}
+
+type NullScheduleIntervalEnum struct {
+	ScheduleIntervalEnum ScheduleIntervalEnum `json:"schedule_interval_enum"`
+	Valid                bool                 `json:"valid"` // Valid is true if ScheduleIntervalEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullScheduleIntervalEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.ScheduleIntervalEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ScheduleIntervalEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullScheduleIntervalEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ScheduleIntervalEnum), nil
+}
+
+type ScheduleLevelEnum string
+
+const (
+	ScheduleLevelEnumHigh   ScheduleLevelEnum = "high"
+	ScheduleLevelEnumMedium ScheduleLevelEnum = "medium"
+	ScheduleLevelEnumLow    ScheduleLevelEnum = "low"
+)
+
+func (e *ScheduleLevelEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ScheduleLevelEnum(s)
+	case string:
+		*e = ScheduleLevelEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ScheduleLevelEnum: %T", src)
+	}
+	return nil
+}
+
+type NullScheduleLevelEnum struct {
+	ScheduleLevelEnum ScheduleLevelEnum `json:"schedule_level_enum"`
+	Valid             bool              `json:"valid"` // Valid is true if ScheduleLevelEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullScheduleLevelEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.ScheduleLevelEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ScheduleLevelEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullScheduleLevelEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ScheduleLevelEnum), nil
+}
+
+type ScheduleStatusEnum string
+
+const (
+	ScheduleStatusEnumScheduled  ScheduleStatusEnum = "scheduled"
+	ScheduleStatusEnumInProgress ScheduleStatusEnum = "in_progress"
+	ScheduleStatusEnumCompleted  ScheduleStatusEnum = "completed"
+	ScheduleStatusEnumCancelled  ScheduleStatusEnum = "cancelled"
+)
+
+func (e *ScheduleStatusEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ScheduleStatusEnum(s)
+	case string:
+		*e = ScheduleStatusEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ScheduleStatusEnum: %T", src)
+	}
+	return nil
+}
+
+type NullScheduleStatusEnum struct {
+	ScheduleStatusEnum ScheduleStatusEnum `json:"schedule_status_enum"`
+	Valid              bool               `json:"valid"` // Valid is true if ScheduleStatusEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullScheduleStatusEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.ScheduleStatusEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ScheduleStatusEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullScheduleStatusEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ScheduleStatusEnum), nil
+}
+
+type ScheduleTypeEnum string
+
+const (
+	ScheduleTypeEnumPeriodic ScheduleTypeEnum = "periodic"
+	ScheduleTypeEnumOneTime  ScheduleTypeEnum = "one-time"
+)
+
+func (e *ScheduleTypeEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ScheduleTypeEnum(s)
+	case string:
+		*e = ScheduleTypeEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ScheduleTypeEnum: %T", src)
+	}
+	return nil
+}
+
+type NullScheduleTypeEnum struct {
+	ScheduleTypeEnum ScheduleTypeEnum `json:"schedule_type_enum"`
+	Valid            bool             `json:"valid"` // Valid is true if ScheduleTypeEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullScheduleTypeEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.ScheduleTypeEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ScheduleTypeEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullScheduleTypeEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ScheduleTypeEnum), nil
+}
+
+type TaskStatusEnum string
+
+const (
+	TaskStatusEnumNotStarted TaskStatusEnum = "not_started"
+	TaskStatusEnumInProgress TaskStatusEnum = "in_progress"
+	TaskStatusEnumCompleted  TaskStatusEnum = "completed"
+	TaskStatusEnumCancelled  TaskStatusEnum = "cancelled"
+)
+
+func (e *TaskStatusEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TaskStatusEnum(s)
+	case string:
+		*e = TaskStatusEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TaskStatusEnum: %T", src)
+	}
+	return nil
+}
+
+type NullTaskStatusEnum struct {
+	TaskStatusEnum TaskStatusEnum `json:"task_status_enum"`
+	Valid          bool           `json:"valid"` // Valid is true if TaskStatusEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTaskStatusEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.TaskStatusEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TaskStatusEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTaskStatusEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TaskStatusEnum), nil
+}
+
+type ScheduleEvents struct {
+	ID         pgtype.Text        `json:"id"`
+	ScheduleID string             `json:"schedule_id"`
+	TaskID     pgtype.Text        `json:"task_id"`
+	UserID     pgtype.Text        `json:"user_id"`
+	EventType  string             `json:"event_type"`
+	OldStatus  NullTaskStatusEnum `json:"old_status"`
+	NewStatus  NullTaskStatusEnum `json:"new_status"`
+	Notes      pgtype.Text        `json:"notes"`
+	Metadata   []byte             `json:"metadata"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
+type Schedules struct {
+	ID            string                   `json:"id"`
+	UserID        string                   `json:"user_id"`
+	Name          string                   `json:"name"`
+	Type          ScheduleTypeEnum         `json:"type"`
+	Status        ScheduleStatusEnum       `json:"status"`
+	StartDate     pgtype.Timestamptz       `json:"start_date"`
+	StartTime     pgtype.Timestamptz       `json:"start_time"`
+	EndDate       pgtype.Timestamptz       `json:"end_date"`
+	EndTime       pgtype.Timestamptz       `json:"end_time"`
+	StartDay      pgtype.Int2              `json:"start_day"`
+	Interval      NullScheduleIntervalEnum `json:"interval"`
+	IntervalUnit  pgtype.Int4              `json:"interval_unit"`
+	Latitude      pgtype.Float8            `json:"latitude"`
+	Longitude     pgtype.Float8            `json:"longitude"`
+	Address       pgtype.Text              `json:"address"`
+	City          pgtype.Text              `json:"city"`
+	Region        pgtype.Text              `json:"region"`
+	State         pgtype.Text              `json:"state"`
+	Postcode      pgtype.Text              `json:"postcode"`
+	Country       pgtype.Text              `json:"country"`
+	Timezone      pgtype.Text              `json:"timezone"`
+	GmapIframeUrl string                   `json:"gmap_iframe_url"`
+	Level         ScheduleLevelEnum        `json:"level"`
+	Description   pgtype.Text              `json:"description"`
+	VideoUrl      pgtype.Text              `json:"video_url"`
+	ThumbnailUrl  pgtype.Text              `json:"thumbnail_url"`
+	CreatedAt     pgtype.Timestamp         `json:"created_at"`
+	UpdatedAt     pgtype.Timestamp         `json:"updated_at"`
+	DeletedAt     pgtype.Timestamp         `json:"deleted_at"`
+}
+
+type Tasks struct {
+	ID          string             `json:"id"`
+	ScheduleID  string             `json:"schedule_id"`
+	Name        string             `json:"name"`
+	Description string             `json:"description"`
+	Status      TaskStatusEnum     `json:"status"`
+	CompletedAt pgtype.Timestamptz `json:"completed_at"`
+	CancelledAt pgtype.Timestamptz `json:"cancelled_at"`
+	Notes       pgtype.Text        `json:"notes"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt   pgtype.Timestamp   `json:"deleted_at"`
+}
+
+type Users struct {
+	ID             string             `json:"id"`
+	IsSuperuser    bool               `json:"is_superuser"`
+	Name           string             `json:"name"`
+	Username       string             `json:"username"`
+	Email          string             `json:"email"`
+	PasswordHash   string             `json:"password_hash"`
+	EmailVerified  pgtype.Bool        `json:"email_verified"`
+	AvatarUrl      pgtype.Text        `json:"avatar_url"`
+	PhoneNumber    pgtype.Text        `json:"phone_number"`
+	WhatsappNumber pgtype.Text        `json:"whatsapp_number"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt      pgtype.Timestamp   `json:"deleted_at"`
+}
