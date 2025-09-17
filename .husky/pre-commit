@@ -16,7 +16,7 @@ do
     case "$file" in
         *.go)
             # set services_modified flag to true
-            # services_modified=true
+            services_modified=true
             ;;
         schema/*)
                 # set services_modified flag to true for schema directory
