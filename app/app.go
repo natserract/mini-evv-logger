@@ -15,6 +15,7 @@ import (
 	"github.com/hertz-contrib/cors"
 	"github.com/hertz-contrib/hertzsentry"
 	appconfig "github.com/natserract/mini-evv-logger/config"
+	"github.com/natserract/mini-evv-logger/internal/schedules"
 	"github.com/natserract/mini-evv-logger/pkg/config"
 	"github.com/natserract/mini-evv-logger/pkg/database/postgres"
 	"github.com/natserract/mini-evv-logger/pkg/environment"
@@ -24,6 +25,7 @@ import (
 	"github.com/natserract/mini-evv-logger/pkg/logger"
 	"github.com/natserract/mini-evv-logger/pkg/logger/external/fxlog"
 	"github.com/natserract/mini-evv-logger/pkg/sentryutil"
+	"github.com/natserract/mini-evv-logger/schema/postgres/gen"
 	"go.uber.org/fx"
 )
 
@@ -66,11 +68,17 @@ func (a *App) RegisterSharedModules() fx.Option {
 		hertz.Module,
 		postgres.Module,
 		fx.Provide(validator.New),
+		// Register sqlc querier
+		fx.Provide(func() gen.Querier {
+			return gen.New()
+		}),
 	)
 }
 
 func (a *App) RegisterFeatureModules() fx.Option {
-	return fx.Options()
+	return fx.Options(
+		schedules.Module,
+	)
 }
 
 func (a *App) RegisterRootEndpoints() fx.Option {

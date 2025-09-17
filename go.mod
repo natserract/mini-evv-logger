@@ -19,6 +19,7 @@ require (
 	github.com/joho/godotenv v1.5.1
 	github.com/lib/pq v1.10.9
 	github.com/mcuadros/go-defaults v1.2.0
+	github.com/mehdihadeli/go-mediatr v1.4.0
 	github.com/redis/go-redis/v9 v9.14.0
 	github.com/spf13/viper v1.21.0
 	go.uber.org/fx v1.24.0
