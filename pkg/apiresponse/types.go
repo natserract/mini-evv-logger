@@ -3,7 +3,7 @@ package apiresponse
 import (
 	"fmt"
 
-	"github.com/natserract/davvel/pkg/pagination"
+	"github.com/natserract/mini-evv-logger/pkg/pagination"
 )
 
 // Error contains the error code and message returned by the API
