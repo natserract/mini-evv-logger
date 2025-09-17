@@ -51,7 +51,7 @@ const (
 	MidtransDateLayout = "2006-01-02 15:04:05 -0700"
 
 	// Email from
-	SenderEmail = "notification@davvel.com"
+	SenderEmail = "notification@mail.com"
 
 	// Email event
 	ReservationCreated = "reservation_created"

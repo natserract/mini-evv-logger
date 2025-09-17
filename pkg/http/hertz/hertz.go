@@ -100,7 +100,7 @@ func (s *hertzHttpServer) SetupDefaultMiddlewares() {
 
 			return fmt.Sprintf("%s-%s", hostname, uid)
 		}),
-		requestid.WithCustomHeaderStrKey("Davvel-X-RequestId"),
+		requestid.WithCustomHeaderStrKey("App-X-RequestId"),
 	))
 }
 
