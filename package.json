@@ -17,7 +17,8 @@
         "test": "TZ=utc vitest run --silent",
         "test:watch": "TZ=utc vitest",
         "format": "prettier --write \"**/*.{ts,tsx,md,yaml,yml,json,scss}\"",
-        "prepare": "husky install"
+        "prepare": "husky install",
+        "typecheck": "pnpm -r typecheck"
     },
     "keywords": [],
     "license": "ISC",
