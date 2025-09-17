@@ -1,0 +1,19 @@
+node_modules
+.next
+out
+**/.next/**
+**/_next/**
+**/dist/**
+**/__tmp__/**
+lerna.json
+github copilot
+**copilot**
+copilot*
+*copilot
+*.md
+*.MD
+supabase/docker/volumes/db/data
+mobile/ios
+mobile/android
+pipeline
+pnpm-lock.yaml
