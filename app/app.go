@@ -16,6 +16,7 @@ import (
 	"github.com/hertz-contrib/hertzsentry"
 	appconfig "github.com/natserract/mini-evv-logger/config"
 	"github.com/natserract/mini-evv-logger/internal/schedules"
+	"github.com/natserract/mini-evv-logger/internal/tasks"
 	"github.com/natserract/mini-evv-logger/pkg/config"
 	"github.com/natserract/mini-evv-logger/pkg/database/postgres"
 	"github.com/natserract/mini-evv-logger/pkg/environment"
@@ -78,6 +79,7 @@ func (a *App) RegisterSharedModules() fx.Option {
 func (a *App) RegisterFeatureModules() fx.Option {
 	return fx.Options(
 		schedules.Module,
+		tasks.Module,
 	)
 }
 
