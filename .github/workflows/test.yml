@@ -1,0 +1,41 @@
+name: Test
+
+on:
+    push:
+        branches:
+            - main
+    pull_request:
+        branches:
+            - main
+
+concurrency:
+    group: style-${{ github.head_ref || github.run_id }}
+    cancel-in-progress: true
+
+jobs:
+    ui:
+        name: "UI"
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: actions/checkout@v4
+            - uses: ./.github/actions/dangerous-git-checkout
+            - uses: ./.github/actions/pnpm-install
+            - name: Run Test
+              run: pnpm test
+              env:
+                  TZ: utc
+
+    api:
+        name: "API"
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: actions/checkout@v4
+            - uses: ./.github/actions/dangerous-git-checkout
+            - uses: ./.github/actions/go-setup
+              with:
+                  GH_TOKEN: ${{ secrets.GH_TOKEN }}
+
+            - name: Go test
+              run: make test

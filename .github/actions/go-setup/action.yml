@@ -1,0 +1,75 @@
+name: Golang Setup
+description: "Running golang setup"
+inputs:
+    GH_TOKEN:
+        description: "GitHub token for authentication"
+        required: true
+    POSTGRES_DB:
+        description: "Postgres database name"
+        required: true
+    POSTGRES_HOST:
+        description: "Postgres database host"
+        required: true
+    POSTGRES_USER:
+        description: "Postgres database user"
+        required: true
+    POSTGRES_PASSWORD:
+        description: "Postgres database password"
+        required: true
+    POSTGRES_PORT:
+        description: "Postgres database port"
+        required: true
+    POSTGRES_SSLMODE:
+        description: "Postgres database SSL mode"
+        required: true
+runs:
+    using: "composite"
+    steps:
+        - name: Install make
+          shell: bash
+          run: |
+              sudo apt-get install make
+
+        - name: Set Up Go
+          uses: actions/setup-go@v5
+          with:
+              go-version: 1.24.2 # https://github.com/actions/setup-go/issues/506
+              check-latest: true
+
+        - name: Configure Git Authentication
+          shell: bash
+          env:
+              GH_TOKEN: ${{ inputs.GH_TOKEN }}
+          run: |
+              git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+
+        - name: Configure Go Private Environment
+          shell: bash
+          run: echo "GOPRIVATE=github.com/natserract/davvel" >> $GITHUB_ENV
+
+        - name: Set CGO flags
+          shell: bash
+          run: echo "CGO_ENABLED=1" >> "$GITHUB_ENV"
+
+        - name: Create-Env-File
+          shell: bash
+          run: |
+              echo "APP_ENV=production" > .env
+              echo "POSTGRES_HOST=${{ inputs.POSTGRES_HOST }}" >> .env
+              echo "POSTGRES_USER=${{ inputs.POSTGRES_USER }}" >> .env
+              echo "POSTGRES_PASSWORD=${{ inputs.POSTGRES_PASSWORD }}" >> .env
+              echo "POSTGRES_DB=${{ inputs.POSTGRES_DB }}" >> .env
+              echo "POSTGRES_PORT=${{ inputs.POSTGRES_PORT }}" >> .env
+              echo "POSTGRES_SSLMODE=${{ inputs.POSTGRES_SSLMODE }}" >> .env
+
+        - name: Display-Env-File
+          shell: bash
+          run: cat .env
+
+        - name: Go mod tidy
+          shell: bash
+          run: make tidy
+
+        - name: Go mod download
+          shell: bash
+          run: make download
