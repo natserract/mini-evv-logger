@@ -89,7 +89,7 @@ func (a *App) RegisterRootEndpoints() fx.Option {
 			// Initialize sentry
 			lc.Append(fx.Hook{
 				OnStart: func(context.Context) error {
-					sentryutil.InitSentry(cfg.SentryDsn, "app-core-service", env)
+					sentryutil.InitSentry(cfg.SentryDsn, "mini-evv-logger", env)
 					return nil
 				},
 				OnStop: func(ctx context.Context) error {

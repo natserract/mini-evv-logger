@@ -84,7 +84,7 @@ CREATE TABLE schedules (
     postcode VARCHAR(20),
     country VARCHAR(100),
     timezone VARCHAR(50),
-    gmap_iframe_url TEXT NOT NULL,
+    gmap_iframe TEXT NOT NULL,
 
     "level" schedule_level_enum NOT NULL,
     description text NULL,
@@ -161,11 +161,26 @@ CREATE TABLE schedule_events (
     metadata JSONB NULL,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
+
 CREATE OR REPLACE FUNCTION log_task_update()
 RETURNS TRIGGER AS $$
+DECLARE
+    current_user_id varchar(50);
 BEGIN
-    -- Only log if status or notes changed
-    IF (NEW.status IS DISTINCT FROM OLD.status OR NEW.notes IS DISTINCT FROM OLD.notes) THEN
+    -- Only log if status or notes have actually changed
+    IF OLD.status IS DISTINCT FROM NEW.status OR OLD.notes IS DISTINCT FROM NEW.notes THEN
+
+        -- Try to get current user from session variable
+        BEGIN
+            current_user_id := current_setting('app.current_user_id', true);
+            IF current_user_id = '' THEN
+                current_user_id := NULL;
+            END IF;
+        EXCEPTION
+            WHEN OTHERS THEN
+                current_user_id := NULL;
+        END;
+
         INSERT INTO schedule_events (
             schedule_id,
             task_id,
@@ -178,14 +193,47 @@ BEGIN
         ) VALUES (
             NEW.schedule_id,
             NEW.id,
-            NULL, -- optionally set via app/user session
-            'task_updated',
+            current_user_id,
+            CASE
+                WHEN OLD.status IS DISTINCT FROM NEW.status AND OLD.notes IS DISTINCT FROM NEW.notes THEN 'task_updated'
+                WHEN OLD.status IS DISTINCT FROM NEW.status THEN 'task_status_updated'
+                ELSE 'task_notes_updated'
+            END,
             OLD.status,
             NEW.status,
-            NEW.notes,
+            -- Create descriptive notes
+            CASE
+                WHEN OLD.status IS DISTINCT FROM NEW.status AND OLD.notes IS DISTINCT FROM NEW.notes THEN
+                    format('Status: %s → %s. Notes updated.',
+                           COALESCE(OLD.status::text, 'null'),
+                           COALESCE(NEW.status::text, 'null'))
+                WHEN OLD.status IS DISTINCT FROM NEW.status THEN
+                    format('Status: %s → %s',
+                           COALESCE(OLD.status::text, 'null'),
+                           COALESCE(NEW.status::text, 'null'))
+                WHEN OLD.notes IS DISTINCT FROM NEW.notes THEN
+                    'Task notes updated'
+                ELSE 'Task updated'
+            END,
+            -- Comprehensive metadata
             jsonb_build_object(
-                'updated_at', now(),
-                'changed_fields', hstore(NEW.*) - hstore(OLD.*) -- requires hstore extension
+                'changes', jsonb_build_object(
+                    'status', CASE WHEN OLD.status IS DISTINCT FROM NEW.status
+                             THEN jsonb_build_object('from', OLD.status, 'to', NEW.status)
+                             ELSE NULL END,
+                    'notes', CASE WHEN OLD.notes IS DISTINCT FROM NEW.notes
+                            THEN jsonb_build_object('from', OLD.notes, 'to', NEW.notes)
+                            ELSE NULL END
+                ),
+                'timestamps', jsonb_build_object(
+                    'updated_at', NEW.updated_at,
+                    'completed_at', NEW.completed_at,
+                    'cancelled_at', NEW.cancelled_at
+                ),
+                'trigger_info', jsonb_build_object(
+                    'function', 'log_task_update',
+                    'triggered_at', CURRENT_TIMESTAMP
+                )
             )
         );
     END IF;
@@ -194,10 +242,11 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trg_log_task_update
-AFTER UPDATE ON tasks
-FOR EACH ROW
-EXECUTE FUNCTION log_task_update();
+-- Create the trigger
+CREATE TRIGGER trigger_log_task_update
+    AFTER UPDATE ON tasks
+    FOR EACH ROW
+    EXECUTE FUNCTION log_task_update();
 
 -- +goose StatementEnd
 

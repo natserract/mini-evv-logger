@@ -7,15 +7,40 @@ package gen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const check = `-- name: Check :one
-SELECT 1
+const updateTask = `-- name: UpdateTask :one
+SELECT update_task_with_user FROM update_task_with_user(
+   $1,
+   $2,
+   $3,
+   $4,
+   $5,
+   $6
+)
 `
 
-func (q *Queries) Check(ctx context.Context, db DBTX) (int32, error) {
-	row := db.QueryRow(ctx, check)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
+type UpdateTaskParams struct {
+	TaskID      string             `json:"task_id"`
+	UserID      string             `json:"user_id"`
+	Status      TaskStatusEnum     `json:"status"`
+	Notes       pgtype.Text        `json:"notes"`
+	CompletedAt pgtype.Timestamptz `json:"completed_at"`
+	CancelledAt pgtype.Timestamptz `json:"cancelled_at"`
+}
+
+func (q *Queries) UpdateTask(ctx context.Context, db DBTX, arg UpdateTaskParams) (interface{}, error) {
+	row := db.QueryRow(ctx, updateTask,
+		arg.TaskID,
+		arg.UserID,
+		arg.Status,
+		arg.Notes,
+		arg.CompletedAt,
+		arg.CancelledAt,
+	)
+	var update_task_with_user interface{}
+	err := row.Scan(&update_task_with_user)
+	return update_task_with_user, err
 }

@@ -9,7 +9,7 @@ import (
 )
 
 type Querier interface {
-	Check(ctx context.Context, db DBTX) (int32, error)
+	UpdateTask(ctx context.Context, db DBTX, arg UpdateTaskParams) (interface{}, error)
 }
 
 var _ Querier = (*Queries)(nil)
