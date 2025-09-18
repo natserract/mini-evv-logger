@@ -11,6 +11,51 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type OccurrenceStatusEnum string
+
+const (
+	OccurrenceStatusEnumPending    OccurrenceStatusEnum = "pending"
+	OccurrenceStatusEnumInProgress OccurrenceStatusEnum = "in_progress"
+	OccurrenceStatusEnumCompleted  OccurrenceStatusEnum = "completed"
+	OccurrenceStatusEnumMissed     OccurrenceStatusEnum = "missed"
+	OccurrenceStatusEnumCancelled  OccurrenceStatusEnum = "cancelled"
+)
+
+func (e *OccurrenceStatusEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = OccurrenceStatusEnum(s)
+	case string:
+		*e = OccurrenceStatusEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for OccurrenceStatusEnum: %T", src)
+	}
+	return nil
+}
+
+type NullOccurrenceStatusEnum struct {
+	OccurrenceStatusEnum OccurrenceStatusEnum `json:"occurrence_status_enum"`
+	Valid                bool                 `json:"valid"` // Valid is true if OccurrenceStatusEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullOccurrenceStatusEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.OccurrenceStatusEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.OccurrenceStatusEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullOccurrenceStatusEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.OccurrenceStatusEnum), nil
+}
+
 type ScheduleIntervalEnum string
 
 const (
@@ -247,36 +292,57 @@ type ScheduleEvents struct {
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 }
 
+type ScheduleOccurrences struct {
+	ID              string               `json:"id"`
+	ScheduleID      string               `json:"schedule_id"`
+	OccurrenceStart pgtype.Timestamptz   `json:"occurrence_start"`
+	OccurrenceEnd   pgtype.Timestamptz   `json:"occurrence_end"`
+	Status          OccurrenceStatusEnum `json:"status"`
+	UserID          string               `json:"user_id"`
+	Name            string               `json:"name"`
+	Type            ScheduleTypeEnum     `json:"type"`
+	Level           ScheduleLevelEnum    `json:"level"`
+	Latitude        pgtype.Float8        `json:"latitude"`
+	Longitude       pgtype.Float8        `json:"longitude"`
+	CreatedAt       pgtype.Timestamptz   `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz   `json:"updated_at"`
+	DeletedAt       pgtype.Timestamptz   `json:"deleted_at"`
+}
+
 type Schedules struct {
-	ID           string                   `json:"id"`
-	UserID       string                   `json:"user_id"`
-	Name         string                   `json:"name"`
-	Type         ScheduleTypeEnum         `json:"type"`
-	Status       ScheduleStatusEnum       `json:"status"`
-	StartDate    pgtype.Timestamptz       `json:"start_date"`
-	StartTime    pgtype.Timestamptz       `json:"start_time"`
-	EndDate      pgtype.Timestamptz       `json:"end_date"`
-	EndTime      pgtype.Timestamptz       `json:"end_time"`
-	StartDay     pgtype.Int2              `json:"start_day"`
-	Interval     NullScheduleIntervalEnum `json:"interval"`
-	IntervalUnit pgtype.Int4              `json:"interval_unit"`
-	Latitude     pgtype.Float8            `json:"latitude"`
-	Longitude    pgtype.Float8            `json:"longitude"`
-	Address      pgtype.Text              `json:"address"`
-	City         pgtype.Text              `json:"city"`
-	Region       pgtype.Text              `json:"region"`
-	State        pgtype.Text              `json:"state"`
-	Postcode     pgtype.Text              `json:"postcode"`
-	Country      pgtype.Text              `json:"country"`
-	Timezone     pgtype.Text              `json:"timezone"`
-	GmapIframe   string                   `json:"gmap_iframe"`
-	Level        ScheduleLevelEnum        `json:"level"`
-	Description  pgtype.Text              `json:"description"`
-	VideoUrl     pgtype.Text              `json:"video_url"`
-	ThumbnailUrl pgtype.Text              `json:"thumbnail_url"`
-	CreatedAt    pgtype.Timestamp         `json:"created_at"`
-	UpdatedAt    pgtype.Timestamp         `json:"updated_at"`
-	DeletedAt    pgtype.Timestamp         `json:"deleted_at"`
+	ID                   string                   `json:"id"`
+	UserID               string                   `json:"user_id"`
+	Name                 string                   `json:"name"`
+	Type                 ScheduleTypeEnum         `json:"type"`
+	Status               ScheduleStatusEnum       `json:"status"`
+	StartDate            pgtype.Timestamptz       `json:"start_date"`
+	StartTime            pgtype.Timestamptz       `json:"start_time"`
+	EndDate              pgtype.Timestamptz       `json:"end_date"`
+	EndTime              pgtype.Timestamptz       `json:"end_time"`
+	ScheduleExpiryDate   pgtype.Timestamptz       `json:"schedule_expiry_date"`
+	StartDay             pgtype.Int2              `json:"start_day"`
+	Interval             NullScheduleIntervalEnum `json:"interval"`
+	IntervalUnit         pgtype.Int4              `json:"interval_unit"`
+	GracePeriod          pgtype.Int4              `json:"grace_period"`
+	MaxMissedOccurrences pgtype.Int4              `json:"max_missed_occurrences"`
+	Latitude             pgtype.Float8            `json:"latitude"`
+	Longitude            pgtype.Float8            `json:"longitude"`
+	Address              pgtype.Text              `json:"address"`
+	City                 pgtype.Text              `json:"city"`
+	Region               pgtype.Text              `json:"region"`
+	State                pgtype.Text              `json:"state"`
+	Postcode             pgtype.Text              `json:"postcode"`
+	Country              pgtype.Text              `json:"country"`
+	Timezone             pgtype.Text              `json:"timezone"`
+	GmapIframe           string                   `json:"gmap_iframe"`
+	Level                ScheduleLevelEnum        `json:"level"`
+	Description          pgtype.Text              `json:"description"`
+	VideoUrl             pgtype.Text              `json:"video_url"`
+	ThumbnailUrl         pgtype.Text              `json:"thumbnail_url"`
+	Notes                pgtype.Text              `json:"notes"`
+	CreatedAt            pgtype.Timestamp         `json:"created_at"`
+	UpdatedAt            pgtype.Timestamp         `json:"updated_at"`
+	DeletedAt            pgtype.Timestamp         `json:"deleted_at"`
 }
 
 type Tasks struct {

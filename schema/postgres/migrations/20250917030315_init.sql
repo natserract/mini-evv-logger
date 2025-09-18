@@ -1,6 +1,5 @@
 -- +goose Up
 -- +goose StatementBegin
--- schedules, schedule_events, tasks
 
 -- users
 CREATE TABLE users (
@@ -67,12 +66,15 @@ CREATE TABLE schedules (
     start_time timestamptz NULL,
     end_date timestamptz NULL,
     end_time timestamptz NULL,
+    schedule_expiry_date TIMESTAMPTZ, -- For periodic schedules, defines when the schedule stops creating new occurrences
     -- For example, if the interval is per week, but the start day is a specific day, such as Tuesday.
     -- Then, every Tuesday within a one-week period, Tuesday and the following Tuesday, this schedule will run.
     -- Note: This schedule is suitable for `periodic` schedule types.
     start_day SMALLINT CHECK (start_day BETWEEN 1 AND 7) NULL,
     "interval" schedule_interval_enum DEFAULT 'day' NULL,
-    interval_unit int4 NULL, -- X interval (e.g. 2 days, 3 weeks)
+    interval_unit INT CHECK (interval_unit > 0), -- Multiplier for interval (e.g., 2 for every 2 weeks)
+    grace_period INT CHECK (grace_period >= 0) DEFAULT 0, -- Grace period in minutes for delayed execution
+    max_missed_occurrences INT CHECK (max_missed_occurrences >= 0) DEFAULT 5, -- Max missed occurrences before pausing/cancelling
 
     -- Geo location
     latitude double precision,
@@ -90,10 +92,26 @@ CREATE TABLE schedules (
     description text NULL,
     video_url text NULL,
     thumbnail_url text NULL,
+    notes text NULL,
     created_at timestamp DEFAULT CURRENT_TIMESTAMP NULL,
     updated_at timestamp DEFAULT CURRENT_TIMESTAMP NULL,
     deleted_at timestamp NULL,
-    CONSTRAINT schedules_pkey PRIMARY KEY (id)
+    CONSTRAINT schedules_pkey PRIMARY KEY (id),
+    CONSTRAINT valid_date_range CHECK (
+        (type = 'one-time' AND end_date IS NOT NULL AND end_date >= start_date) OR
+        (type = 'periodic' AND (end_date IS NULL OR end_date >= start_date))
+    ),
+    CONSTRAINT valid_time_range CHECK (
+        (end_time IS NULL OR start_time IS NULL) OR (end_time >= start_time)
+    ),
+    CONSTRAINT valid_periodic_fields CHECK (
+        (type = 'periodic' AND interval_unit IS NOT NULL) OR
+        (type = 'one-time' AND interval_unit IS NULL)
+    ),
+    CONSTRAINT valid_start_day CHECK (
+        (interval = 'week' AND start_day IS NOT NULL) OR
+        (interval != 'week' AND start_day IS NULL)
+    )
 );
 
 CREATE INDEX idx_schedules_user_id ON schedules(user_id);
@@ -104,6 +122,101 @@ CREATE INDEX idx_schedules_type ON schedules("type");
 CREATE INDEX idx_schedules_name_gin ON schedules USING gin(to_tsvector('english', "name"));
 CREATE INDEX idx_schedules_description_gin ON schedules USING gin(to_tsvector('english', description))
 WHERE description IS NOT NULL;
+
+-- schedule_occurrences
+-- to track individual executions of periodic schedules
+DROP TYPE IF EXISTS occurrence_status_enum;
+CREATE TYPE occurrence_status_enum AS ENUM ('pending', 'in_progress', 'completed', 'missed', 'cancelled');
+
+CREATE TABLE schedule_occurrences (
+    id varchar(50) DEFAULT nanoid('occ_'),
+    schedule_id varchar(50) NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
+    occurrence_start timestamptz NOT NULL,
+    occurrence_end timestamptz NULL,  -- Computed as occurrence_start + (end_time - start_time) if times are set
+    status occurrence_status_enum NOT NULL DEFAULT 'pending',
+    -- Copy relevant fields from schedules for denormalization (optional, for faster queries)
+    user_id varchar(50)NOT NULL REFERENCES users(id),
+    name varchar(100) NOT NULL,
+    type schedule_type_enum NOT NULL,
+    level schedule_level_enum NOT NULL,
+    latitude double precision,
+    longitude double precision,
+    created_at timestamptz DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamptz DEFAULT CURRENT_TIMESTAMP,
+    deleted_at timestamptz NULL,
+    CONSTRAINT schedule_occurrences_pkey PRIMARY KEY (id)
+);
+CREATE INDEX idx_occurrences_user_id ON schedule_occurrences(user_id);
+CREATE INDEX idx_occurrences_schedule_id ON schedule_occurrences(schedule_id);
+CREATE INDEX idx_occurrences_status ON schedule_occurrences(status);
+CREATE INDEX idx_occurrences_occurrence_start ON schedule_occurrences(occurrence_start);
+CREATE INDEX idx_occurrences_occurrence_date_status ON schedule_occurrences((occurrence_start::timestamptz), status);  -- For today-based queries
+
+CREATE OR REPLACE FUNCTION generate_occurrences()
+RETURNS trigger AS $$
+DECLARE
+    sched_id varchar(50);
+    sched RECORD;
+    occ_start timestamptz;
+    occ_end timestamptz;
+    interval_str interval;
+BEGIN
+    sched_id := NEW.id;  -- use NEW inside trigger
+
+    -- Fetch the schedule
+    SELECT * INTO sched FROM schedules WHERE id = sched_id;
+
+    -- Delete existing occurrences for this schedule (for regen on update)
+    DELETE FROM schedule_occurrences WHERE schedule_id = sched_id;
+
+    IF sched.type = 'one-time' THEN
+        -- Simple: one occurrence
+        occ_start := sched.start_date;
+        occ_end := CASE
+            WHEN sched.start_time IS NOT NULL AND sched.end_time IS NOT NULL THEN occ_start + (sched.end_time - sched.start_time)
+            WHEN sched.end_date IS NOT NULL THEN sched.end_date
+            ELSE NULL
+        END;
+        INSERT INTO schedule_occurrences (schedule_id, occurrence_start, occurrence_end, status, user_id, name, type, level /* add other denorm fields */)
+        VALUES (sched_id, occ_start, occ_end, 'pending', sched.user_id, sched.name, sched.type, sched.level /* etc. */);
+    ELSIF sched.type = 'periodic' THEN
+        -- Compute interval
+        interval_str := (sched.interval_unit || ' ' || sched.interval)::interval;
+
+        -- Generate series, adjusting for start_day if weekly
+        FOR occ_start IN
+            SELECT generate_series(sched.start_date, COALESCE(sched.schedule_expiry_date, sched.end_date), interval_str) AS dt
+        LOOP
+            -- For weekly: Skip if day of week doesn't match start_day (assuming 1=Sunday, adjust as needed)
+            IF sched.interval = 'week' AND EXTRACT(DOW FROM occ_start) != sched.start_day THEN
+                CONTINUE;
+            END IF;
+
+            occ_end := CASE
+                WHEN sched.start_time IS NOT NULL AND sched.end_time IS NOT NULL THEN occ_start + (sched.end_time - sched.start_time)
+                ELSE NULL  -- All-day or no end
+            END;
+
+            -- Apply grace_period? No, handle marking 'missed' separately in a job
+
+            INSERT INTO schedule_occurrences (schedule_id, occurrence_start, occurrence_end, status, user_id, name, type, level /* etc. */)
+            VALUES (sched_id, occ_start, occ_end, 'pending', sched.user_id, sched.name, sched.type, sched.level /* etc. */);
+        END LOOP;
+    END IF;
+
+    RETURN NEW; -- must return NEW in AFTER triggers
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_schedules_after_insert
+AFTER INSERT ON schedules
+FOR EACH ROW EXECUTE FUNCTION generate_occurrences();
+
+CREATE OR REPLACE TRIGGER trg_schedules_after_update
+AFTER UPDATE ON schedules
+FOR EACH ROW
+WHEN (OLD IS DISTINCT FROM NEW)
+EXECUTE FUNCTION generate_occurrences();
 
 -- tasks
 DROP TYPE IF EXISTS task_status_enum;
@@ -253,7 +366,9 @@ CREATE TRIGGER trigger_log_task_update
 -- +goose Down
 -- +goose StatementBegin
 DROP TABLE schedule_events;
+DROP TABLE schedule_occurrences;
 DROP TABLE tasks;
 DROP TABLE schedules;
 DROP TABLE users;
+
 -- +goose StatementEnd
