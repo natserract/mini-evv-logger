@@ -20,7 +20,7 @@ new_schedule as (
         thumbnail_url, notes, created_at, updated_at
 	)
 	select * from (
-        -- Schedule 1: Morning Fitness Routine
+        -- Schedule 1: Morning Fitness Routine (one time)
         select
             new_user.id,
             'Morning Meeting',
@@ -47,7 +47,7 @@ new_schedule as (
             'Asia/Makassar',
             '<iframe>...</iframe>',
             'medium'::schedule_level_enum,
-            'Weekly team sync meeting',
+            'Morning Fitness Routine',
             NULL,
             NULL,
             NULL,
@@ -92,6 +92,42 @@ new_schedule as (
             '2025-09-18 12:00:00+08'::timestamptz
 		from new_user
 
+		UNION ALL
+
+		-- Schedule 3: Doctor Appointment (new one-time)
+        select
+            new_user.id,
+            'Doctor Appointment',
+            'one-time'::schedule_type_enum,
+            'pending'::schedule_status_enum,
+            '2025-11-15 09:00:00+08'::timestamptz,
+            '15:00:00+08'::timetz,
+            '2025-11-15 10:00:00+08'::timestamptz,
+            '16:00:00+08'::timetz,
+            NULL,
+            NULL,
+            NULL::schedule_interval_enum,
+            NULL,
+            30,
+            0,
+            -6.2000,
+            106.8167,
+            'Jl. Thamrin No. 2',
+            'Jakarta',
+            'Jakarta',
+            'DKI Jakarta',
+            '10230',
+            'Indonesia',
+            'Asia/Jakarta',
+            '<iframe>...</iframe>',
+            'low'::schedule_level_enum,
+            'Routine medical check-up with Dr. Smith',
+            NULL,
+            NULL,
+            NULL,
+            '2025-09-18 12:30:00+08'::timestamptz,
+            '2025-09-18 12:30:00+08'::timestamptz
+        from new_user
 	) schedules_data
 	returning id
 )
@@ -127,7 +163,8 @@ SELECT * FROM (
         s.id, 'Strength Training',
         'Upper body strength training focusing on push-ups, planks, and resistance exercises',
         'in_progress'::task_status_enum,
-        NULL, NULL::timestamptz,
+        NULL::timestamptz,
+        NULL::timestamptz,
         'Started with 3 sets of push-ups, need to complete plank routine',
         '2024-01-15 06:25:00+00'::timestamptz, '2024-01-15 06:30:00+00'::timestamptz
     FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 0)
@@ -138,8 +175,9 @@ SELECT * FROM (
         s.id, 'Cool-down Stretching',
         'Final 10-minute cool-down stretching and breathing exercises',
         'not_started'::task_status_enum,
-        NULL, NULL::timestamptz,
-        NULL,
+        NULL::timestamptz,
+        NULL::timestamptz,
+        NULL::text,
         '2024-01-15 06:50:00+00'::timestamptz, '2024-01-15 06:50:00+00'::timestamptz
     FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 0)
 
@@ -187,6 +225,30 @@ SELECT * FROM (
         'Good alignment across teams. Marketing needs API docs by Friday.',
         '2024-01-08 09:45:00+00'::timestamptz, '2024-01-08 10:00:00+00'::timestamptz
     FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 1)
+
+    UNION ALL
+
+    -- Tasks for Doctor Appointment (Schedule 3)
+    SELECT
+        s.id, 'Check Vitals',
+        'Nurse to check blood pressure, temperature, and weight before consultation',
+        'completed'::task_status_enum,
+        '2025-02-05 07:05:00+00'::timestamptz, NULL::timestamptz,
+        'Blood pressure 120/80, weight 65kg, all normal',
+        '2025-02-05 07:00:00+00'::timestamptz, '2025-02-05 07:05:00+00'::timestamptz
+    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 2)
+
+    UNION ALL
+
+    SELECT
+        s.id, 'Doctor Consultation',
+        'Meet with Dr. Smith to review lab results and overall health check',
+        'not_started'::task_status_enum,
+        NULL::timestamptz, NULL::timestamptz,
+        NULL,
+        '2025-02-05 07:10:00+00'::timestamptz, '2025-02-05 07:10:00+00'::timestamptz
+    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 2)
+
 ) task_data;
 -- +goose StatementEnd
 

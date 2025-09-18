@@ -10,4 +10,4 @@ Mini EVV Logger – Caregiver Shift Track
 
 ## Next Steps
 - [x] Concurrent Safe (using row-level lock - to prevent race conditions for updates to the same task row.)
-- [ ] Periodic Task Scheduler
+- [ ] Periodic Task Scheduler (see [RFC document](https://docs.google.com/document/d/1muPkZXInqynN8KPnLXN2jlxGzgXtOfvFW5Q1SDSHQo0/edit?usp=sharing))

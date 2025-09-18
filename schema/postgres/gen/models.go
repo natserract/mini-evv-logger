@@ -152,6 +152,7 @@ func (ns NullScheduleLevelEnum) Value() (driver.Value, error) {
 type ScheduleStatusEnum string
 
 const (
+	ScheduleStatusEnumPending   ScheduleStatusEnum = "pending"
 	ScheduleStatusEnumActive    ScheduleStatusEnum = "active"
 	ScheduleStatusEnumPaused    ScheduleStatusEnum = "paused"
 	ScheduleStatusEnumCompleted ScheduleStatusEnum = "completed"

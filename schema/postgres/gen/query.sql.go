@@ -303,6 +303,15 @@ func (q *Queries) GetUpcomingTodaySchedules(ctx context.Context, db DBTX, userID
 	return items, nil
 }
 
+const markMissedOccurances = `-- name: MarkMissedOccurances :exec
+select mark_missed_occurrences from mark_missed_occurrences()
+`
+
+func (q *Queries) MarkMissedOccurances(ctx context.Context, db DBTX) error {
+	_, err := db.Exec(ctx, markMissedOccurances)
+	return err
+}
+
 const updateTask = `-- name: UpdateTask :one
 SELECT update_task_with_user FROM update_task_with_user(
    $1,

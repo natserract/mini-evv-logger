@@ -51,6 +51,7 @@ CREATE TYPE schedule_interval_enum AS ENUM (
 
 DROP TYPE IF EXISTS schedule_status_enum;
 CREATE TYPE schedule_status_enum AS ENUM (
+            'pending',
 			'active',
 			'paused',
 			'completed',

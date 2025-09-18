@@ -110,3 +110,6 @@ WHERE
     AND s.deleted_at IS NULL
 ORDER BY
     occurrence_start ASC;
+
+-- name: MarkMissedOccurances :exec
+select * from mark_missed_occurrences();
