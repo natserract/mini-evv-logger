@@ -3,9 +3,6 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 COMMENT ON EXTENSION "uuid-ossp" IS 'generate universally unique identifiers (UUIDs)';
 
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
-COMMENT ON EXTENSION pg_trgm IS 'text similarity measurement and index searching based on trigrams';
-
 -- nanoid function
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -83,12 +80,37 @@ BEGIN
 END
 $$;
 
+-- Function to set user context for the current transaction
+CREATE OR REPLACE FUNCTION set_user_context(p_user_id varchar(50))
+RETURNS void AS $$
+BEGIN
+    PERFORM set_config('app.current_user_id', p_user_id, true);
+END;
+$$ LANGUAGE plpgsql;
+
+-- Function to get current user context
+CREATE OR REPLACE FUNCTION get_user_context()
+RETURNS varchar(50) AS $$
+BEGIN
+    RETURN current_setting('app.current_user_id', true);
+EXCEPTION
+    WHEN OTHERS THEN
+        RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Function to clear user context
+CREATE OR REPLACE FUNCTION clear_user_context()
+RETURNS void AS $$
+BEGIN
+    PERFORM set_config('app.current_user_id', '', true);
+END;
+$$ LANGUAGE plpgsql;
 -- +goose StatementEnd
 
 -- +goose Down
 -- +goose StatementBegin
 DROP EXTENSION IF EXISTS "uuid-ossp";
-DROP EXTENSION IF EXISTS pg_trgm;
 
 DROP FUNCTION IF EXISTS nanoid(int, text, float, text);
 DROP FUNCTION IF EXISTS nanoid_optimized(int, text, int, int);
