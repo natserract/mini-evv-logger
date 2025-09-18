@@ -14,7 +14,7 @@ import (
 type OccurrenceStatusEnum string
 
 const (
-	OccurrenceStatusEnumPending    OccurrenceStatusEnum = "pending"
+	OccurrenceStatusEnumScheduled  OccurrenceStatusEnum = "scheduled"
 	OccurrenceStatusEnumInProgress OccurrenceStatusEnum = "in_progress"
 	OccurrenceStatusEnumCompleted  OccurrenceStatusEnum = "completed"
 	OccurrenceStatusEnumMissed     OccurrenceStatusEnum = "missed"
@@ -152,10 +152,10 @@ func (ns NullScheduleLevelEnum) Value() (driver.Value, error) {
 type ScheduleStatusEnum string
 
 const (
-	ScheduleStatusEnumScheduled  ScheduleStatusEnum = "scheduled"
-	ScheduleStatusEnumInProgress ScheduleStatusEnum = "in_progress"
-	ScheduleStatusEnumCompleted  ScheduleStatusEnum = "completed"
-	ScheduleStatusEnumCancelled  ScheduleStatusEnum = "cancelled"
+	ScheduleStatusEnumActive    ScheduleStatusEnum = "active"
+	ScheduleStatusEnumPaused    ScheduleStatusEnum = "paused"
+	ScheduleStatusEnumCompleted ScheduleStatusEnum = "completed"
+	ScheduleStatusEnumCancelled ScheduleStatusEnum = "cancelled"
 )
 
 func (e *ScheduleStatusEnum) Scan(src interface{}) error {
@@ -293,20 +293,17 @@ type ScheduleEvents struct {
 }
 
 type ScheduleOccurrences struct {
-	ID              string               `json:"id"`
-	ScheduleID      string               `json:"schedule_id"`
-	OccurrenceStart pgtype.Timestamptz   `json:"occurrence_start"`
-	OccurrenceEnd   pgtype.Timestamptz   `json:"occurrence_end"`
-	Status          OccurrenceStatusEnum `json:"status"`
-	UserID          string               `json:"user_id"`
-	Name            string               `json:"name"`
-	Type            ScheduleTypeEnum     `json:"type"`
-	Level           ScheduleLevelEnum    `json:"level"`
-	Latitude        pgtype.Float8        `json:"latitude"`
-	Longitude       pgtype.Float8        `json:"longitude"`
-	CreatedAt       pgtype.Timestamptz   `json:"created_at"`
-	UpdatedAt       pgtype.Timestamptz   `json:"updated_at"`
-	DeletedAt       pgtype.Timestamptz   `json:"deleted_at"`
+	ID                  string               `json:"id"`
+	ScheduleID          string               `json:"schedule_id"`
+	OccurrenceStartDate pgtype.Timestamptz   `json:"occurrence_start_date"`
+	OccurrenceStartTime interface{}          `json:"occurrence_start_time"`
+	OccurrenceEndDate   pgtype.Timestamptz   `json:"occurrence_end_date"`
+	OccurrenceEndTime   interface{}          `json:"occurrence_end_time"`
+	Status              OccurrenceStatusEnum `json:"status"`
+	Reason              pgtype.Text          `json:"reason"`
+	CreatedAt           pgtype.Timestamp     `json:"created_at"`
+	UpdatedAt           pgtype.Timestamp     `json:"updated_at"`
+	DeletedAt           pgtype.Timestamp     `json:"deleted_at"`
 }
 
 type Schedules struct {
@@ -316,9 +313,9 @@ type Schedules struct {
 	Type                 ScheduleTypeEnum         `json:"type"`
 	Status               ScheduleStatusEnum       `json:"status"`
 	StartDate            pgtype.Timestamptz       `json:"start_date"`
-	StartTime            pgtype.Timestamptz       `json:"start_time"`
+	StartTime            interface{}              `json:"start_time"`
 	EndDate              pgtype.Timestamptz       `json:"end_date"`
-	EndTime              pgtype.Timestamptz       `json:"end_time"`
+	EndTime              interface{}              `json:"end_time"`
 	ScheduleExpiryDate   pgtype.Timestamptz       `json:"schedule_expiry_date"`
 	StartDay             pgtype.Int2              `json:"start_day"`
 	Interval             NullScheduleIntervalEnum `json:"interval"`

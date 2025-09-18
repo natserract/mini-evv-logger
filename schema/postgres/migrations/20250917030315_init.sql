@@ -51,8 +51,8 @@ CREATE TYPE schedule_interval_enum AS ENUM (
 
 DROP TYPE IF EXISTS schedule_status_enum;
 CREATE TYPE schedule_status_enum AS ENUM (
-			'scheduled',
-			'in_progress',
+			'active',
+			'paused',
 			'completed',
 			'cancelled');
 
@@ -63,9 +63,9 @@ CREATE TABLE schedules (
     "type" schedule_type_enum NOT NULL,
     status schedule_status_enum NOT NULL,
     start_date timestamptz NOT NULL,
-    start_time timestamptz NULL,
-    end_date timestamptz NULL,
-    end_time timestamptz NULL,
+    start_time timetz NULL,
+    end_date timestamptz NULL, -- required for periodic
+    end_time timetz NULL,
     schedule_expiry_date TIMESTAMPTZ, -- For periodic schedules, defines when the schedule stops creating new occurrences
     -- For example, if the interval is per week, but the start day is a specific day, such as Tuesday.
     -- Then, every Tuesday within a one-week period, Tuesday and the following Tuesday, this schedule will run.
@@ -109,8 +109,8 @@ CREATE TABLE schedules (
         (type = 'one-time' AND interval_unit IS NULL)
     ),
     CONSTRAINT valid_start_day CHECK (
-        (interval = 'week' AND start_day IS NOT NULL) OR
-        (interval != 'week' AND start_day IS NULL)
+        (interval = 'week'::schedule_interval_enum AND start_day IS NOT NULL) OR
+        (interval != 'week'::schedule_interval_enum AND start_day IS NULL)
     )
 );
 
@@ -126,31 +126,34 @@ WHERE description IS NOT NULL;
 -- schedule_occurrences
 -- to track individual executions of periodic schedules
 DROP TYPE IF EXISTS occurrence_status_enum;
-CREATE TYPE occurrence_status_enum AS ENUM ('pending', 'in_progress', 'completed', 'missed', 'cancelled');
+CREATE TYPE occurrence_status_enum AS ENUM ('scheduled', 'in_progress', 'completed', 'missed', 'cancelled');
 
 CREATE TABLE schedule_occurrences (
-    id varchar(50) DEFAULT nanoid('occ_'),
-    schedule_id varchar(50) NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
-    occurrence_start timestamptz NOT NULL,
-    occurrence_end timestamptz NULL,  -- Computed as occurrence_start + (end_time - start_time) if times are set
-    status occurrence_status_enum NOT NULL DEFAULT 'pending',
-    -- Copy relevant fields from schedules for denormalization (optional, for faster queries)
-    user_id varchar(50)NOT NULL REFERENCES users(id),
-    name varchar(100) NOT NULL,
-    type schedule_type_enum NOT NULL,
-    level schedule_level_enum NOT NULL,
-    latitude double precision,
-    longitude double precision,
-    created_at timestamptz DEFAULT CURRENT_TIMESTAMP,
-    updated_at timestamptz DEFAULT CURRENT_TIMESTAMP,
-    deleted_at timestamptz NULL,
-    CONSTRAINT schedule_occurrences_pkey PRIMARY KEY (id)
+    id VARCHAR(50) DEFAULT nanoid('occ_') PRIMARY KEY,
+    schedule_id VARCHAR(50) NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
+    occurrence_start_date TIMESTAMPTZ NOT NULL,
+    occurrence_start_time timetz, -- Start time of this specific occurrence
+    occurrence_end_date TIMESTAMPTZ, -- End date of this specific occurrence
+    occurrence_end_time timetz, -- End time of this specific occurrence
+    status occurrence_status_enum NOT NULL DEFAULT 'scheduled',
+    reason TEXT, -- Reason for cancellation (e.g., 'missed schedule')
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP,
+    CONSTRAINT valid_occurrence_date_range CHECK (
+        (occurrence_end_date IS NULL OR occurrence_end_date >= occurrence_start_date)
+    ),
+    CONSTRAINT valid_occurrence_time_range CHECK (
+        (occurrence_end_time IS NULL OR occurrence_start_time IS NULL) OR
+        (occurrence_end_time >= occurrence_start_time)
+    )
 );
-CREATE INDEX idx_occurrences_user_id ON schedule_occurrences(user_id);
+
+
 CREATE INDEX idx_occurrences_schedule_id ON schedule_occurrences(schedule_id);
 CREATE INDEX idx_occurrences_status ON schedule_occurrences(status);
-CREATE INDEX idx_occurrences_occurrence_start ON schedule_occurrences(occurrence_start);
-CREATE INDEX idx_occurrences_occurrence_date_status ON schedule_occurrences((occurrence_start::timestamptz), status);  -- For today-based queries
+CREATE INDEX idx_occurrences_occurrence_start_date ON schedule_occurrences(occurrence_start_date);
+CREATE INDEX idx_occurrences_occurrence_date_status ON schedule_occurrences((occurrence_start_date::timestamptz), status);  -- For today-based queries
 
 -- tasks
 DROP TYPE IF EXISTS task_status_enum;

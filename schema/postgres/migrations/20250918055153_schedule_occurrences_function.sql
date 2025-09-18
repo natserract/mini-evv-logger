@@ -1,75 +1,109 @@
 -- +goose Up
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION generate_occurrences()
-RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION generate_schedule_occurrences()
+RETURNS TRIGGER AS $$
 DECLARE
-    sched_id varchar(50);
-    sched RECORD;
-    occ_start timestamptz;
-    occ_end timestamptz;
-    interval_str interval;
+    rec RECORD;
+    next_occurrence_date TIMESTAMPTZ;
+    occurrence_exists BOOLEAN;
 BEGIN
-    sched_id := NEW.id;  -- use NEW inside trigger
+   -- Use NEW.* directly instead of looping all schedules,
+   -- because a trigger is row-level
+   rec := NEW;
 
-    -- Fetch the schedule
-    SELECT * INTO sched FROM schedules WHERE id = sched_id;
+   -- Only process periodic schedules
+   IF rec.type = 'periodic'
+      AND rec.status IN ('active')
+      AND (rec.schedule_expiry_date IS NULL OR rec.schedule_expiry_date >= CURRENT_TIMESTAMP) THEN
 
-    -- Delete existing occurrences for this schedule (for regen on update)
-    DELETE FROM schedule_occurrences WHERE schedule_id = sched_id;
+       -- Calculate the next occurrence date based on the interval and interval_unit
+       next_occurrence_date := rec.start_date;
 
-    IF sched.type = 'one-time' THEN
-        -- Simple: one occurrence
-        occ_start := sched.start_date;
-        occ_end := CASE
-            WHEN sched.start_time IS NOT NULL AND sched.end_time IS NOT NULL THEN occ_start + (sched.end_time - sched.start_time)
-            WHEN sched.end_date IS NOT NULL THEN sched.end_date
-            ELSE NULL
-        END;
-        INSERT INTO schedule_occurrences (schedule_id, occurrence_start, occurrence_end, status, user_id, name, type, level /* add other denorm fields */)
-        VALUES (sched_id, occ_start, occ_end, 'pending', sched.user_id, sched.name, sched.type, sched.level /* etc. */);
-    ELSIF sched.type = 'periodic' THEN
-        -- Compute interval
-        interval_str := (sched.interval_unit || ' ' || sched.interval)::interval;
+       -- Adjust for start_day if interval is 'week'
+       IF rec.interval = 'week' AND rec.start_day IS NOT NULL THEN
+           -- Find the next date that matches the start_day (1 = Monday, 7 = Sunday)
+           WHILE EXTRACT(DOW FROM next_occurrence_date) + 1 != rec.start_day LOOP
+               next_occurrence_date := next_occurrence_date + INTERVAL '1 day';
+           END LOOP;
+       END IF;
 
-        -- Generate series, adjusting for start_day if weekly
-        FOR occ_start IN
-            SELECT generate_series(sched.start_date, COALESCE(sched.schedule_expiry_date, sched.end_date), interval_str) AS dt
-        LOOP
-            -- For weekly: Skip if day of week doesn't match start_day (assuming 1=Sunday, adjust as needed)
-            IF sched.interval = 'week' AND EXTRACT(DOW FROM occ_start) != sched.start_day THEN
-                CONTINUE;
-            END IF;
+       -- Generate occurrences up to 30 days ahead
+       WHILE next_occurrence_date <= CURRENT_TIMESTAMP + INTERVAL '30 days'
+       AND (rec.schedule_expiry_date IS NULL OR next_occurrence_date <= rec.schedule_expiry_date)
+       LOOP
+           -- Check if an occurrence already exists for this date
+           SELECT EXISTS (
+               SELECT 1
+               FROM schedule_occurrences
+               WHERE schedule_id = rec.id
+               AND occurrence_start_date = next_occurrence_date
+           ) INTO occurrence_exists;
 
-            occ_end := CASE
-                WHEN sched.start_time IS NOT NULL AND sched.end_time IS NOT NULL THEN occ_start + (sched.end_time - sched.start_time)
-                ELSE NULL  -- All-day or no end
-            END;
+           -- Insert new occurrence if it doesn't exist
+           IF NOT occurrence_exists THEN
+               INSERT INTO schedule_occurrences (
+                   id,
+                   schedule_id,
+                   occurrence_start_date,
+                   occurrence_start_time,
+                   occurrence_end_date,
+                   occurrence_end_time,
+                   status,
+                   created_at,
+                   updated_at
+               )
+               VALUES (
+                   gen_random_uuid(), -- or nanoid('occ_')
+                   rec.id,
+                   next_occurrence_date,
+                   rec.start_time,
+                   CASE
+                       WHEN rec.end_date IS NOT NULL AND rec.end_date > rec.start_date
+                       THEN next_occurrence_date + (rec.end_date - rec.start_date)
+                       ELSE next_occurrence_date
+                   END,
+                   rec.end_time,
+                   'scheduled',
+                   CURRENT_TIMESTAMP,
+                   CURRENT_TIMESTAMP
+               );
+           END IF;
 
-            -- Apply grace_period? No, handle marking 'missed' separately in a job
+           -- Increment to the next occurrence
+           next_occurrence_date := next_occurrence_date + (
+               rec.interval_unit * (CASE rec.interval
+                   WHEN 'second'  THEN INTERVAL '1 second'
+                   WHEN 'minute'  THEN INTERVAL '1 minute'
+                   WHEN 'hour'    THEN INTERVAL '1 hour'
+                   WHEN 'day'     THEN INTERVAL '1 day'
+                   WHEN 'week'    THEN INTERVAL '1 week'
+                   WHEN 'month'   THEN INTERVAL '1 month'
+                   WHEN 'quarter' THEN INTERVAL '3 months'
+                   WHEN 'year'    THEN INTERVAL '1 year'
+                   WHEN 'decade'  THEN INTERVAL '10 years'
+               END)
+           );
+       END LOOP;
+   END IF;
 
-            INSERT INTO schedule_occurrences (schedule_id, occurrence_start, occurrence_end, status, user_id, name, type, level /* etc. */)
-            VALUES (sched_id, occ_start, occ_end, 'pending', sched.user_id, sched.name, sched.type, sched.level /* etc. */);
-        END LOOP;
-    END IF;
-
-    RETURN NEW; -- must return NEW in AFTER triggers
+   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
 CREATE OR REPLACE TRIGGER trg_schedules_after_insert
 AFTER INSERT ON schedules
-FOR EACH ROW EXECUTE FUNCTION generate_occurrences();
+FOR EACH ROW EXECUTE FUNCTION generate_schedule_occurrences();
 
 CREATE OR REPLACE TRIGGER trg_schedules_after_update
 AFTER UPDATE ON schedules
 FOR EACH ROW
 WHEN (OLD IS DISTINCT FROM NEW)
-EXECUTE FUNCTION generate_occurrences();
+EXECUTE FUNCTION generate_schedule_occurrences();
 -- +goose StatementEnd
 
 -- +goose Down
 -- +goose StatementBegin
 DROP TRIGGER trg_schedules_after_insert ON schedules;
 DROP TRIGGER trg_schedules_after_update ON schedules;
-DROP FUNCTION generate_occurrences();
+DROP FUNCTION generate_schedule_occurrences();
 -- +goose StatementEnd
