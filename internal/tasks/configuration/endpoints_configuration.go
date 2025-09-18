@@ -27,10 +27,10 @@ func ConfigureEndpoints(
 ) {
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
-			// Route group for /auth
+			// Route group for /v1
 			var g *route.RouterGroup
-			r.RouteBuilder().RegisterGroupFunc("/tasks", func(v1 *route.RouterGroup) {
-				group := v1.Group("/")
+			r.RouteBuilder().RegisterGroupFunc("/v1", func(v1 *route.RouterGroup) {
+				group := v1.Group("/tasks")
 				g = group
 			})
 

@@ -3,6 +3,7 @@ package commands
 import validation "github.com/go-ozzo/ozzo-validation"
 
 type UpdateTask struct {
+	ID string
 }
 
 func NewUpdateTask(command *UpdateTask) (*UpdateTask, error) {
@@ -15,5 +16,7 @@ func NewUpdateTask(command *UpdateTask) (*UpdateTask, error) {
 }
 
 func (dto *UpdateTask) Validate() error {
-	return validation.ValidateStruct(dto)
+	return validation.ValidateStruct(dto,
+		validation.Field(&dto.ID, validation.Required),
+	)
 }

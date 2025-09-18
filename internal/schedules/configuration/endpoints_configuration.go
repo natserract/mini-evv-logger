@@ -7,7 +7,10 @@ import (
 	"github.com/go-playground/validator"
 	"github.com/natserract/mini-evv-logger/config"
 	"github.com/natserract/mini-evv-logger/internal/schedules/contracts/params"
-	"github.com/natserract/mini-evv-logger/internal/schedules/features/get_schedules/v1/endpoints"
+	getScheduleEndpointV1 "github.com/natserract/mini-evv-logger/internal/schedules/features/get_schedule/v1/endpoints"
+	getSchedulesEndpointV1 "github.com/natserract/mini-evv-logger/internal/schedules/features/get_schedules/v1/endpoints"
+	getScheduleStatsEndpointV1 "github.com/natserract/mini-evv-logger/internal/schedules/features/get_stats/v1/endpoints"
+	visitsEndpointV1 "github.com/natserract/mini-evv-logger/internal/schedules/features/visits/v1/endpoints"
 	"github.com/natserract/mini-evv-logger/pkg/database/postgres"
 	"github.com/natserract/mini-evv-logger/pkg/http/hertz"
 	"github.com/natserract/mini-evv-logger/pkg/http/hertz/contracts"
@@ -27,10 +30,10 @@ func ConfigureEndpoints(
 ) {
 	lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
-			// Route group for /auth
+			// Route group for /v1
 			var g *route.RouterGroup
-			r.RouteBuilder().RegisterGroupFunc("/schedules", func(v1 *route.RouterGroup) {
-				group := v1.Group("/")
+			r.RouteBuilder().RegisterGroupFunc("/v1", func(v1 *route.RouterGroup) {
+				group := v1.Group("/schedules")
 				g = group
 			})
 
@@ -42,7 +45,11 @@ func ConfigureEndpoints(
 				Validator:      validator,
 			}
 			endpoint := []contracts.Endpoint{
-				endpoints.NewGetSchedulesEndpoint(routeParams),
+				getScheduleStatsEndpointV1.NewGetScheduleStatsEndpoint(routeParams),
+				getSchedulesEndpointV1.NewGetSchedulesEndpoint(routeParams),
+				getScheduleEndpointV1.NewGetScheduleEndpoint(routeParams),
+				visitsEndpointV1.NewStartVisitEndpoint(routeParams),
+				visitsEndpointV1.NewEndVisitEndpoint(routeParams),
 			}
 			hertz.RegisterEndpoints(endpoint)
 
