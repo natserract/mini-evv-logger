@@ -11,6 +11,298 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getMissedSchedules = `-- name: GetMissedSchedules :many
+SELECT
+    so.id AS occurrence_id,
+    so.schedule_id,
+    ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AS occurrence_start,
+    ((so.occurrence_end_date AT TIME ZONE s.timezone)::date + (so.occurrence_end_time::time)) AT TIME ZONE s.timezone AS occurrence_end,
+    so.status,
+    so.reason,
+    s.user_id,
+    s.name,
+    s.type,
+    s.level,
+    s.latitude,
+    s.longitude,
+    s.timezone,
+    s.address,
+    s.city,
+    s.region,
+    s.state,
+    s.postcode,
+    s.country
+FROM
+    schedule_occurrences so
+INNER JOIN
+    schedules s ON so.schedule_id = s.id
+WHERE
+    so.status = 'scheduled'
+    AND s.user_id = $1
+    AND ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone < CURRENT_TIMESTAMP
+    AND so.deleted_at IS NULL
+    AND s.deleted_at IS NULL
+ORDER BY
+    occurrence_start ASC
+`
+
+type GetMissedSchedulesRow struct {
+	OccurrenceID    string               `json:"occurrence_id"`
+	ScheduleID      string               `json:"schedule_id"`
+	OccurrenceStart interface{}          `json:"occurrence_start"`
+	OccurrenceEnd   interface{}          `json:"occurrence_end"`
+	Status          OccurrenceStatusEnum `json:"status"`
+	Reason          pgtype.Text          `json:"reason"`
+	UserID          string               `json:"user_id"`
+	Name            string               `json:"name"`
+	Type            ScheduleTypeEnum     `json:"type"`
+	Level           ScheduleLevelEnum    `json:"level"`
+	Latitude        pgtype.Float8        `json:"latitude"`
+	Longitude       pgtype.Float8        `json:"longitude"`
+	Timezone        pgtype.Text          `json:"timezone"`
+	Address         pgtype.Text          `json:"address"`
+	City            pgtype.Text          `json:"city"`
+	Region          pgtype.Text          `json:"region"`
+	State           pgtype.Text          `json:"state"`
+	Postcode        pgtype.Text          `json:"postcode"`
+	Country         pgtype.Text          `json:"country"`
+}
+
+func (q *Queries) GetMissedSchedules(ctx context.Context, db DBTX, userID string) ([]*GetMissedSchedulesRow, error) {
+	rows, err := db.Query(ctx, getMissedSchedules, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*GetMissedSchedulesRow
+	for rows.Next() {
+		var i GetMissedSchedulesRow
+		if err := rows.Scan(
+			&i.OccurrenceID,
+			&i.ScheduleID,
+			&i.OccurrenceStart,
+			&i.OccurrenceEnd,
+			&i.Status,
+			&i.Reason,
+			&i.UserID,
+			&i.Name,
+			&i.Type,
+			&i.Level,
+			&i.Latitude,
+			&i.Longitude,
+			&i.Timezone,
+			&i.Address,
+			&i.City,
+			&i.Region,
+			&i.State,
+			&i.Postcode,
+			&i.Country,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getTodayCompletedSchedules = `-- name: GetTodayCompletedSchedules :many
+SELECT
+    so.id AS occurrence_id,
+    so.schedule_id,
+    ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AS occurrence_start,
+    ((so.occurrence_end_date AT TIME ZONE s.timezone)::date + (so.occurrence_end_time::time)) AT TIME ZONE s.timezone AS occurrence_end,
+    so.status,
+    so.reason,
+    s.user_id,
+    s.name,
+    s.type,
+    s.level,
+    s.latitude,
+    s.longitude,
+    s.timezone,
+    s.address,
+    s.city,
+    s.region,
+    s.state,
+    s.postcode,
+    s.country
+FROM
+    schedule_occurrences so
+INNER JOIN
+    schedules s ON so.schedule_id = s.id
+WHERE
+    so.status = 'completed'
+    AND s.user_id = $1
+    AND (((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AT TIME ZONE s.timezone)::date = (CURRENT_TIMESTAMP AT TIME ZONE s.timezone)::date
+    AND so.deleted_at IS NULL
+    AND s.deleted_at IS NULL
+ORDER BY
+    occurrence_start ASC
+`
+
+type GetTodayCompletedSchedulesRow struct {
+	OccurrenceID    string               `json:"occurrence_id"`
+	ScheduleID      string               `json:"schedule_id"`
+	OccurrenceStart interface{}          `json:"occurrence_start"`
+	OccurrenceEnd   interface{}          `json:"occurrence_end"`
+	Status          OccurrenceStatusEnum `json:"status"`
+	Reason          pgtype.Text          `json:"reason"`
+	UserID          string               `json:"user_id"`
+	Name            string               `json:"name"`
+	Type            ScheduleTypeEnum     `json:"type"`
+	Level           ScheduleLevelEnum    `json:"level"`
+	Latitude        pgtype.Float8        `json:"latitude"`
+	Longitude       pgtype.Float8        `json:"longitude"`
+	Timezone        pgtype.Text          `json:"timezone"`
+	Address         pgtype.Text          `json:"address"`
+	City            pgtype.Text          `json:"city"`
+	Region          pgtype.Text          `json:"region"`
+	State           pgtype.Text          `json:"state"`
+	Postcode        pgtype.Text          `json:"postcode"`
+	Country         pgtype.Text          `json:"country"`
+}
+
+func (q *Queries) GetTodayCompletedSchedules(ctx context.Context, db DBTX, userID string) ([]*GetTodayCompletedSchedulesRow, error) {
+	rows, err := db.Query(ctx, getTodayCompletedSchedules, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*GetTodayCompletedSchedulesRow
+	for rows.Next() {
+		var i GetTodayCompletedSchedulesRow
+		if err := rows.Scan(
+			&i.OccurrenceID,
+			&i.ScheduleID,
+			&i.OccurrenceStart,
+			&i.OccurrenceEnd,
+			&i.Status,
+			&i.Reason,
+			&i.UserID,
+			&i.Name,
+			&i.Type,
+			&i.Level,
+			&i.Latitude,
+			&i.Longitude,
+			&i.Timezone,
+			&i.Address,
+			&i.City,
+			&i.Region,
+			&i.State,
+			&i.Postcode,
+			&i.Country,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getUpcomingTodaySchedules = `-- name: GetUpcomingTodaySchedules :many
+SELECT
+    so.id AS occurrence_id,
+    so.schedule_id,
+    ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AS occurrence_start,
+    ((so.occurrence_end_date AT TIME ZONE s.timezone)::date + (so.occurrence_end_time::time)) AT TIME ZONE s.timezone AS occurrence_end,
+    so.status,
+    so.reason,
+    s.user_id,
+    s.name,
+    s.type,
+    s.level,
+    s.latitude,
+    s.longitude,
+    s.timezone,
+    s.address,
+    s.city,
+    s.region,
+    s.state,
+    s.postcode,
+    s.country
+FROM
+    schedule_occurrences so
+INNER JOIN
+    schedules s ON so.schedule_id = s.id
+WHERE
+    so.status = 'scheduled'
+    AND s.user_id = $1
+    AND ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone >= CURRENT_TIMESTAMP
+    AND (((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AT TIME ZONE s.timezone)::date = (CURRENT_TIMESTAMP AT TIME ZONE s.timezone)::date
+    AND so.deleted_at IS NULL
+    AND s.deleted_at IS NULL
+ORDER BY
+    occurrence_start ASC
+`
+
+type GetUpcomingTodaySchedulesRow struct {
+	OccurrenceID    string               `json:"occurrence_id"`
+	ScheduleID      string               `json:"schedule_id"`
+	OccurrenceStart interface{}          `json:"occurrence_start"`
+	OccurrenceEnd   interface{}          `json:"occurrence_end"`
+	Status          OccurrenceStatusEnum `json:"status"`
+	Reason          pgtype.Text          `json:"reason"`
+	UserID          string               `json:"user_id"`
+	Name            string               `json:"name"`
+	Type            ScheduleTypeEnum     `json:"type"`
+	Level           ScheduleLevelEnum    `json:"level"`
+	Latitude        pgtype.Float8        `json:"latitude"`
+	Longitude       pgtype.Float8        `json:"longitude"`
+	Timezone        pgtype.Text          `json:"timezone"`
+	Address         pgtype.Text          `json:"address"`
+	City            pgtype.Text          `json:"city"`
+	Region          pgtype.Text          `json:"region"`
+	State           pgtype.Text          `json:"state"`
+	Postcode        pgtype.Text          `json:"postcode"`
+	Country         pgtype.Text          `json:"country"`
+}
+
+func (q *Queries) GetUpcomingTodaySchedules(ctx context.Context, db DBTX, userID string) ([]*GetUpcomingTodaySchedulesRow, error) {
+	rows, err := db.Query(ctx, getUpcomingTodaySchedules, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*GetUpcomingTodaySchedulesRow
+	for rows.Next() {
+		var i GetUpcomingTodaySchedulesRow
+		if err := rows.Scan(
+			&i.OccurrenceID,
+			&i.ScheduleID,
+			&i.OccurrenceStart,
+			&i.OccurrenceEnd,
+			&i.Status,
+			&i.Reason,
+			&i.UserID,
+			&i.Name,
+			&i.Type,
+			&i.Level,
+			&i.Latitude,
+			&i.Longitude,
+			&i.Timezone,
+			&i.Address,
+			&i.City,
+			&i.Region,
+			&i.State,
+			&i.Postcode,
+			&i.Country,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateTask = `-- name: UpdateTask :one
 SELECT update_task_with_user FROM update_task_with_user(
    $1,

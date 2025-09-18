@@ -152,8 +152,10 @@ CREATE TABLE schedule_occurrences (
 
 CREATE INDEX idx_occurrences_schedule_id ON schedule_occurrences(schedule_id);
 CREATE INDEX idx_occurrences_status ON schedule_occurrences(status);
-CREATE INDEX idx_occurrences_occurrence_start_date ON schedule_occurrences(occurrence_start_date);
+CREATE INDEX idx_schedule_occurrences_status_schedule_id ON schedule_occurrences (status, schedule_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_schedule_occurrences_start_date ON public.schedule_occurrences (occurrence_start_date) WHERE deleted_at IS NULL;
 CREATE INDEX idx_occurrences_occurrence_date_status ON schedule_occurrences((occurrence_start_date::timestamptz), status);  -- For today-based queries
+CREATE INDEX idx_schedules_timezone ON public.schedules (timezone) WHERE deleted_at IS NULL;
 
 -- tasks
 DROP TYPE IF EXISTS task_status_enum;

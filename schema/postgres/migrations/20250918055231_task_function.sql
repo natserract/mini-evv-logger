@@ -14,7 +14,16 @@ BEGIN
     -- Set user context for this transaction
     PERFORM set_user_context(p_user_id);
 
+    -- Lock the row to prevent concurrent updates
+    PERFORM 1 FROM tasks WHERE id = p_task_id FOR UPDATE;
+
+    -- If not found, exit early
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Task with id % not found', p_task_id;
+    END IF;
+
     -- Update the task (trigger will automatically log with user_id)
+    RETURN QUERY
     UPDATE tasks
     SET
         status = COALESCE(p_status, status),
@@ -22,7 +31,8 @@ BEGIN
         completed_at = COALESCE(p_completed_at, completed_at),
         cancelled_at = COALESCE(p_cancelled_at, cancelled_at),
         updated_at = clock_timestamp()
-    WHERE id = p_task_id;
+    WHERE id = p_task_id
+    RETURNING tasks.id, tasks.updated_at;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -115,7 +125,7 @@ CREATE TRIGGER trigger_log_task_update
 
 -- +goose Down
 -- +goose StatementBegin
-DROP FUNCTION update_task_with_user(varchar(50), varchar(50), public.task_status_enum, text, timestamptz, timestamptz);
+DROP FUNCTION update_task_with_user(varchar(50), varchar(50), task_status_enum, text, timestamptz, timestamptz);
 
 DROP TRIGGER trigger_log_task_update ON tasks;
 DROP FUNCTION log_task_update();
