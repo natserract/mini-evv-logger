@@ -11,6 +11,7 @@ type Config struct {
 	ServiceName string     `env:"SERVICE_NAME"`
 	ServiceHost string     `env:"SERVICE_HOST"`
 	ServicePort int        `env:"SERVICE_PORT"`
+	RedisURL    string     `env:"REDIS_URL"`
 	AppOptions  AppOptions `mapstructure:"appOptions"`
 	SentryDsn   string     `env:"SENTRY_DSN"`
 }

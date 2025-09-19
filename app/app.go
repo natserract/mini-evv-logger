@@ -24,10 +24,12 @@ import (
 	"github.com/natserract/mini-evv-logger/pkg/fxapp"
 	"github.com/natserract/mini-evv-logger/pkg/http/hertz"
 	"github.com/natserract/mini-evv-logger/pkg/http/hertz/contracts"
+	"github.com/natserract/mini-evv-logger/pkg/http/hertz/middleware/ratelimiter"
 	"github.com/natserract/mini-evv-logger/pkg/logger"
 	"github.com/natserract/mini-evv-logger/pkg/logger/external/fxlog"
 	"github.com/natserract/mini-evv-logger/pkg/sentryutil"
 	"github.com/natserract/mini-evv-logger/schema/postgres/gen"
+	"github.com/redis/go-redis/v9"
 	"go.uber.org/fx"
 )
 
@@ -69,6 +71,21 @@ func (a *App) RegisterSharedModules() fx.Option {
 		appconfig.Module,
 		hertz.Module,
 		postgres.Module,
+		fx.Provide(func(cfg *appconfig.Config) *redis.Client {
+			url := cfg.RedisURL
+			opts, err := redis.ParseURL(url) // use v9
+			if err != nil {
+				panic(err)
+			}
+
+			ctx := context.Background()
+			client := redis.NewClient(opts)
+			if _, err := client.Ping(ctx).Result(); err != nil {
+				panic(err)
+			}
+
+			return client
+		}),
 		fx.Provide(validator.New),
 		// Register sqlc querier
 		fx.Provide(func() gen.Querier {
@@ -87,7 +104,14 @@ func (a *App) RegisterFeatureModules() fx.Option {
 
 func (a *App) RegisterRootEndpoints() fx.Option {
 	return fx.Invoke(
-		func(lc fx.Lifecycle, server contracts.HertzHttpServer, cfg *appconfig.Config, env environment.Environment, log logger.Logger) error {
+		func(
+			lc fx.Lifecycle,
+			server contracts.HertzHttpServer,
+			cfg *appconfig.Config,
+			env environment.Environment,
+			log logger.Logger,
+			redisClient *redis.Client,
+		) error {
 			// Initialize sentry
 			lc.Append(fx.Hook{
 				OnStart: func(context.Context) error {
@@ -126,6 +150,13 @@ func (a *App) RegisterRootEndpoints() fx.Option {
 						hertzsentry.WithSendRequest(true),
 						hertzsentry.WithRePanic(true),
 					))
+
+					// Rate limiter
+					// Maximum of 30 requests are allowed every 10 seconds for a user
+					h.Use(ratelimiter.RateLimiterMiddleware(log, redisClient, ratelimiter.RateLimiterMiddlewareOptions{
+						Count:  30,
+						Period: 10 * time.Second,
+					}))
 
 					// Recovery with sentry handler
 					h.Use(recovery.Recovery(recovery.WithRecoveryHandler(
