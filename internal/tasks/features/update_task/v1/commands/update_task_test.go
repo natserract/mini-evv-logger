@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/natserract/mini-evv-logger/config"
+	"github.com/natserract/mini-evv-logger/internal/tasks/features/update_task/v1/dtos"
 	statemachine "github.com/natserract/mini-evv-logger/internal/tasks/state_machine"
 	"github.com/natserract/mini-evv-logger/pkg/apperrs"
 	"github.com/natserract/mini-evv-logger/pkg/database/postgres"
@@ -18,14 +20,6 @@ import (
 	"github.com/natserract/mini-evv-logger/schema/postgres/gen"
 	"github.com/stretchr/testify/suite"
 )
-
-const getTask = `-- name: GetTask :one
-SELECT id, schedule_id, name, description, status, completed_at, cancelled_at, notes, created_at, updated_at
-FROM tasks
-WHERE id = $1
-    AND deleted_at IS NULL
-ORDER BY created_at ASC
-`
 
 type testUpdateTask struct {
 	suite.Suite
@@ -128,6 +122,64 @@ func (suite *testUpdateTask) TestUpdateTaskHandler_Handle() {
 			err.Error(),
 		)
 		suite.Nil(resp)
+	})
+
+	suite.Run("Concurrency: Multiple simultaneous updates", func() {
+		// Setup: Set task to in_progress state
+		_, err := suite.db.Db.Exec(ctx, `UPDATE tasks SET status = $1, notes = NULL, cancelled_at = NULL WHERE id = $2`,
+			string(gen.TaskStatusEnumInProgress), suite.taskID)
+		suite.NoError(err)
+
+		const numGoroutines = 10
+		var wg sync.WaitGroup
+		results := make([]struct {
+			resp *dtos.UpdateTaskResponseDTO
+			err  error
+		}, numGoroutines)
+
+		// Launch multiple goroutines attempting to complete the task simultaneously
+		for i := 0; i < numGoroutines; i++ {
+			wg.Add(1)
+			go func(index int) {
+				defer wg.Done()
+				resp, err := suite.handler.Handle(ctx, &UpdateTask{
+					ID:    suite.taskID,
+					Event: statemachine.TaskEventComplete,
+				})
+				results[index] = struct {
+					resp *dtos.UpdateTaskResponseDTO
+					err  error
+				}{resp: resp, err: err}
+			}(i)
+		}
+
+		// Wait for all goroutines to complete
+		wg.Wait()
+
+		// Analyze results
+		var successCount int
+		var errorCount int
+
+		for _, result := range results {
+			if result.err == nil && result.resp != nil {
+				successCount++
+			} else {
+				errorCount++
+			}
+		}
+
+		// Verify that at least one operation succeeded
+		suite.Greater(successCount, 0, "At least one update should succeed")
+
+		// If there were race conditions, some operations might fail
+		// The total should equal the number of goroutines
+		suite.Equal(numGoroutines, successCount+errorCount, "All operations should be accounted for")
+
+		// Verify final task state is consistent
+		finalTask, err := suite.dal.GetTask(ctx, suite.db.Db, suite.taskID)
+		suite.NoError(err)
+		suite.Equal(string(gen.TaskStatusEnumCompleted), string(finalTask.Status), "Task should be in completed state")
+		suite.True(finalTask.CompletedAt.Valid, "CompletedAt should be set")
 	})
 }
 

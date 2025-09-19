@@ -69,7 +69,7 @@ func (h *UpdateTaskHandler) Handle(ctx context.Context, command *UpdateTask) (*d
 				Status: gen.TaskStatusEnum(toState),
 			}
 			if toState == string(gen.TaskStatusEnumCompleted) {
-				updateTaskInput.CancelledAt = postgres.TimestamptzFromTime(time.Now())
+				updateTaskInput.CompletedAt = postgres.TimestamptzFromTime(time.Now())
 			} else if toState == string(gen.TaskStatusEnumCancelled) {
 				if command.Notes == nil {
 					return apperrs.NewAppError("notes are required for cancel event", errs.ErrInvalidRequest, consts.StatusBadRequest)
