@@ -1,4 +1,4 @@
--- name: UpdateTask :one
+-- name: UpdateTaskStatus :one
 SELECT * FROM update_task_with_user(
    sqlc.arg('task_id'),
    sqlc.arg('user_id'),
@@ -333,5 +333,12 @@ WHERE
 SELECT id, schedule_id, name, description, status, completed_at, cancelled_at, notes, created_at, updated_at
 FROM tasks
 WHERE schedule_id = $1
+    AND deleted_at IS NULL
+ORDER BY created_at ASC;
+
+-- name: GetTask :one
+SELECT id, schedule_id, name, description, status, completed_at, cancelled_at, notes, created_at, updated_at
+FROM tasks
+WHERE id = $1
     AND deleted_at IS NULL
 ORDER BY created_at ASC;

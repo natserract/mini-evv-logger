@@ -15,7 +15,7 @@ BEGIN
     PERFORM set_user_context(p_user_id);
 
     -- Lock the row to prevent concurrent updates
-    PERFORM 1 FROM tasks WHERE id = p_task_id FOR UPDATE;
+    PERFORM 1 FROM tasks WHERE tasks.id = p_task_id FOR UPDATE;
 
     -- If not found, exit early
     IF NOT FOUND THEN
@@ -31,7 +31,7 @@ BEGIN
         completed_at = COALESCE(p_completed_at, completed_at),
         cancelled_at = COALESCE(p_cancelled_at, cancelled_at),
         updated_at = clock_timestamp()
-    WHERE id = p_task_id
+    WHERE tasks.id = p_task_id
     RETURNING tasks.id, tasks.updated_at;
 END;
 $$ LANGUAGE plpgsql;

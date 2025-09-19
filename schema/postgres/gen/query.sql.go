@@ -519,6 +519,45 @@ func (q *Queries) GetSchedule(ctx context.Context, db DBTX, arg GetScheduleParam
 	return &i, err
 }
 
+const getTask = `-- name: GetTask :one
+SELECT id, schedule_id, name, description, status, completed_at, cancelled_at, notes, created_at, updated_at
+FROM tasks
+WHERE id = $1
+    AND deleted_at IS NULL
+ORDER BY created_at ASC
+`
+
+type GetTaskRow struct {
+	ID          string             `json:"id"`
+	ScheduleID  string             `json:"schedule_id"`
+	Name        string             `json:"name"`
+	Description string             `json:"description"`
+	Status      TaskStatusEnum     `json:"status"`
+	CompletedAt pgtype.Timestamptz `json:"completed_at"`
+	CancelledAt pgtype.Timestamptz `json:"cancelled_at"`
+	Notes       pgtype.Text        `json:"notes"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) GetTask(ctx context.Context, db DBTX, id string) (*GetTaskRow, error) {
+	row := db.QueryRow(ctx, getTask, id)
+	var i GetTaskRow
+	err := row.Scan(
+		&i.ID,
+		&i.ScheduleID,
+		&i.Name,
+		&i.Description,
+		&i.Status,
+		&i.CompletedAt,
+		&i.CancelledAt,
+		&i.Notes,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return &i, err
+}
+
 const getTodayCompletedSchedules = `-- name: GetTodayCompletedSchedules :many
 SELECT
     so.id AS occurrence_id,
@@ -838,7 +877,7 @@ func (q *Queries) MarkMissedOccurances(ctx context.Context, db DBTX, arg MarkMis
 	return items, nil
 }
 
-const updateTask = `-- name: UpdateTask :one
+const updateTaskStatus = `-- name: UpdateTaskStatus :one
 SELECT update_task_with_user FROM update_task_with_user(
    $1,
    $2,
@@ -849,7 +888,7 @@ SELECT update_task_with_user FROM update_task_with_user(
 )
 `
 
-type UpdateTaskParams struct {
+type UpdateTaskStatusParams struct {
 	TaskID      string             `json:"task_id"`
 	UserID      string             `json:"user_id"`
 	Status      TaskStatusEnum     `json:"status"`
@@ -858,8 +897,8 @@ type UpdateTaskParams struct {
 	CancelledAt pgtype.Timestamptz `json:"cancelled_at"`
 }
 
-func (q *Queries) UpdateTask(ctx context.Context, db DBTX, arg UpdateTaskParams) (interface{}, error) {
-	row := db.QueryRow(ctx, updateTask,
+func (q *Queries) UpdateTaskStatus(ctx context.Context, db DBTX, arg UpdateTaskStatusParams) (interface{}, error) {
+	row := db.QueryRow(ctx, updateTaskStatus,
 		arg.TaskID,
 		arg.UserID,
 		arg.Status,

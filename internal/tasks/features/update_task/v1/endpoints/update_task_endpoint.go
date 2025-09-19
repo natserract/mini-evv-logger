@@ -59,7 +59,9 @@ func (ep *updateTaskEndpoint) handler() app.HandlerFunc {
 		}
 
 		command, err := commands.NewUpdateTask(&commands.UpdateTask{
-			ID: taskId,
+			ID:    taskId,
+			Event: request.Event,
+			Notes: request.Notes,
 		})
 		if err != nil {
 			ep.Logger.Errorf(fmt.Sprintf("[updateTaskEndpoint_handler.StructCtx] err: %v", err))

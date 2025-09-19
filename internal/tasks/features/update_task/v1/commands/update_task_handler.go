@@ -2,10 +2,16 @@ package commands
 
 import (
 	"context"
+	"time"
 
+	"github.com/cloudwego/hertz/pkg/protocol/consts"
+	"github.com/jackc/pgx/v5"
 	"github.com/natserract/mini-evv-logger/config"
 	"github.com/natserract/mini-evv-logger/internal/tasks/features/update_task/v1/dtos"
+	statemachine "github.com/natserract/mini-evv-logger/internal/tasks/state_machine"
+	"github.com/natserract/mini-evv-logger/pkg/apperrs"
 	"github.com/natserract/mini-evv-logger/pkg/database/postgres"
+	"github.com/natserract/mini-evv-logger/pkg/errs"
 	"github.com/natserract/mini-evv-logger/pkg/logger"
 	"github.com/natserract/mini-evv-logger/schema/postgres/gen"
 )
@@ -32,5 +38,57 @@ func NewUpdateTaskHandler(
 }
 
 func (h *UpdateTaskHandler) Handle(ctx context.Context, command *UpdateTask) (*dtos.UpdateTaskResponseDTO, error) {
+	user, err := h.dal.GetCurrentUser(ctx, h.db.Db)
+	if err != nil {
+		if postgres.IsNoRows(err) {
+			return nil, apperrs.NewAppError("User not found", errs.ErrServerError, consts.StatusInternalServerError)
+		}
+
+		return nil, err
+	}
+
+	// Get task
+	task, err := h.dal.GetTask(ctx, h.db.Db, command.ID)
+	if err != nil {
+		if postgres.IsNoRows(err) {
+			return nil, apperrs.NewAppError("Task not found", errs.ErrDataNotFound, consts.StatusBadRequest)
+		}
+
+		return nil, err
+	}
+
+	// Handle task status transition
+	state := statemachine.Task{State: string(task.Status)}
+	if err := state.TransitionTo(command.Event, func(_ *statemachine.Task, fromState, toState string) error {
+		h.log.Infof("Transitioning from %s to %s", fromState, toState)
+
+		if err := h.db.WithTx(ctx, nil, func(tx pgx.Tx) error {
+			updateTaskInput := gen.UpdateTaskStatusParams{
+				TaskID: task.ID,
+				UserID: user.ID,
+				Status: gen.TaskStatusEnum(toState),
+				Notes:  postgres.StringToText(command.Notes),
+			}
+			if toState == string(gen.TaskStatusEnumCompleted) {
+				updateTaskInput.CancelledAt = postgres.TimestamptzFromTime(time.Now())
+			} else if toState == string(gen.TaskStatusEnumCancelled) {
+				updateTaskInput.CancelledAt = postgres.TimestamptzFromTime(time.Now())
+			}
+
+			if _, err := h.dal.UpdateTaskStatus(ctx, tx, updateTaskInput); err != nil {
+				return err
+			}
+
+			return nil
+		}); err != nil {
+			h.log.Errorf("Failed to update task status: %v", err)
+			return err
+		}
+
+		return nil
+	}); err != nil {
+		return nil, apperrs.NewAppError(err.Error(), errs.ErrInvalidRequest, consts.StatusBadRequest)
+	}
+
 	return nil, nil
 }
