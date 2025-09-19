@@ -15,6 +15,7 @@ import (
 	"github.com/hertz-contrib/cors"
 	"github.com/hertz-contrib/hertzsentry"
 	appconfig "github.com/natserract/mini-evv-logger/config"
+	backgroundjobs "github.com/natserract/mini-evv-logger/internal/background_jobs"
 	"github.com/natserract/mini-evv-logger/internal/schedules"
 	"github.com/natserract/mini-evv-logger/internal/tasks"
 	"github.com/natserract/mini-evv-logger/pkg/config"
@@ -78,6 +79,7 @@ func (a *App) RegisterSharedModules() fx.Option {
 
 func (a *App) RegisterFeatureModules() fx.Option {
 	return fx.Options(
+		backgroundjobs.Module,
 		schedules.Module,
 		tasks.Module,
 	)

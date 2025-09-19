@@ -111,5 +111,70 @@ WHERE
 ORDER BY
     occurrence_start ASC;
 
--- name: MarkMissedOccurances :exec
-select * from mark_missed_occurrences();
+-- name: MarkMissedOccurances :many
+WITH candidate_occurrences AS (
+    SELECT so.id, so.schedule_id
+    FROM schedule_occurrences so
+    JOIN schedules s ON so.schedule_id = s.id
+    WHERE
+        so.status = 'scheduled'
+        AND so.deleted_at IS NULL
+        AND s.deleted_at IS NULL
+        AND ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone
+            + (s.grace_period * INTERVAL '1 minute') < CURRENT_TIMESTAMP
+    ORDER BY so.id
+    LIMIT $1 OFFSET $2 -- batch size
+),
+updated_occurrences AS (
+    UPDATE schedule_occurrences so
+    SET
+        status = 'missed',
+        updated_at = CURRENT_TIMESTAMP
+    FROM candidate_occurrences c
+    WHERE so.id = c.id
+    RETURNING so.id, so.schedule_id
+),
+update_one_time as (
+    -- Step 2: Update schedules.status for one-time schedules where occurrence is missed
+    UPDATE schedules s
+    SET
+        status = 'cancelled',
+        notes = 'Missed schedule',
+        updated_at = CURRENT_TIMESTAMP
+    FROM
+        schedule_occurrences so
+    WHERE
+        s.id = so.schedule_id
+        AND s.type = 'one-time'
+        AND so.status = 'missed'
+        AND so.deleted_at IS NULL
+        AND s.deleted_at IS NULL
+        AND so.id IN (SELECT id FROM updated_occurrences)
+    RETURNING s.id
+),
+update_periodic as (
+    -- Step 3: Update schedules.status for periodic schedules
+    UPDATE schedules s
+    SET
+        status = 'cancelled',
+        notes = 'Missed schedule',
+        updated_at = CURRENT_TIMESTAMP
+    WHERE
+        s.type = 'periodic'
+        AND s.deleted_at IS NULL
+        -- Update schedules.status to 'cancelled' when all occurrences of a periodic schedule are marked as 'missed'
+        AND EXISTS (
+            SELECT 1
+            FROM public.schedule_occurrences so
+            WHERE
+                so.schedule_id = s.id
+                AND so.deleted_at IS NULL
+            GROUP BY so.schedule_id
+            HAVING COUNT(*) = COUNT(NULLIF(so.status, 'missed'))
+        )
+        AND s.id IN (SELECT schedule_id FROM updated_occurrences)
+    RETURNING s.id
+)
+SELECT id FROM update_one_time
+UNION
+SELECT id FROM update_periodic;

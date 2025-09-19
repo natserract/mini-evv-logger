@@ -12,7 +12,7 @@ type Querier interface {
 	GetMissedSchedules(ctx context.Context, db DBTX, userID string) ([]*GetMissedSchedulesRow, error)
 	GetTodayCompletedSchedules(ctx context.Context, db DBTX, userID string) ([]*GetTodayCompletedSchedulesRow, error)
 	GetUpcomingTodaySchedules(ctx context.Context, db DBTX, userID string) ([]*GetUpcomingTodaySchedulesRow, error)
-	MarkMissedOccurances(ctx context.Context, db DBTX) error
+	MarkMissedOccurances(ctx context.Context, db DBTX, arg MarkMissedOccurancesParams) ([]string, error)
 	UpdateTask(ctx context.Context, db DBTX, arg UpdateTaskParams) (interface{}, error)
 }
 
