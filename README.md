@@ -9,9 +9,9 @@ Mini EVV Logger – Caregiver Shift Track
 - A **today completed schedule** is an occurrence with status = 'completed' that started today.
 
 ## TODO:
-- Add background jobs
-- Implement state machine for updating task
-- Implement Rate limiter
+- [x] Add background jobs
+- [x] Implement state machine for updating task
+- [x] Implement Rate limiter
 - Add unit test go, (e.g. concurrency test, unit test, integration test)
 - Implement dockertest https://github.com/ory/dockertest
 - UI Integrations, (setup global state: https://valtio.dev/)
