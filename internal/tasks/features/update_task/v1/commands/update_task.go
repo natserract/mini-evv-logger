@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"fmt"
-
 	validation "github.com/go-ozzo/ozzo-validation"
 	statemachine "github.com/natserract/mini-evv-logger/internal/tasks/state_machine"
 )
@@ -10,20 +8,13 @@ import (
 type UpdateTask struct {
 	ID    string
 	Event string
-	Notes string
+	Notes *string
 }
 
 func NewUpdateTask(command *UpdateTask) (*UpdateTask, error) {
 	err := command.Validate()
 	if err != nil {
 		return nil, err
-	}
-
-	// Must passing notes
-	if command.Event == statemachine.TaskEventCancel {
-		if command.Notes == "" {
-			return nil, fmt.Errorf("notes are required for cancel event")
-		}
 	}
 
 	return command, nil

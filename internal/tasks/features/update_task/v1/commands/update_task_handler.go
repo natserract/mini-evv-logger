@@ -67,12 +67,16 @@ func (h *UpdateTaskHandler) Handle(ctx context.Context, command *UpdateTask) (*d
 				TaskID: task.ID,
 				UserID: user.ID,
 				Status: gen.TaskStatusEnum(toState),
-				Notes:  postgres.StringToText(command.Notes),
 			}
 			if toState == string(gen.TaskStatusEnumCompleted) {
 				updateTaskInput.CancelledAt = postgres.TimestamptzFromTime(time.Now())
 			} else if toState == string(gen.TaskStatusEnumCancelled) {
+				if command.Notes == nil {
+					return apperrs.NewAppError("notes are required for cancel event", errs.ErrInvalidRequest, consts.StatusBadRequest)
+				}
+
 				updateTaskInput.CancelledAt = postgres.TimestamptzFromTime(time.Now())
+				updateTaskInput.Notes = postgres.StringToText(*command.Notes)
 			}
 
 			if _, err := h.dal.UpdateTaskStatus(ctx, tx, updateTaskInput); err != nil {
@@ -90,5 +94,9 @@ func (h *UpdateTaskHandler) Handle(ctx context.Context, command *UpdateTask) (*d
 		return nil, apperrs.NewAppError(err.Error(), errs.ErrInvalidRequest, consts.StatusBadRequest)
 	}
 
-	return nil, nil
+	return &dtos.UpdateTaskResponseDTO{
+		ID:        task.ID,
+		Status:    string(task.Status),
+		UpdatedAt: task.UpdatedAt.Time.Format(time.RFC3339),
+	}, nil
 }
