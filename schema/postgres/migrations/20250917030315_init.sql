@@ -138,6 +138,22 @@ CREATE TABLE schedule_occurrences (
     occurrence_end_time timetz, -- End time of this specific occurrence
     status occurrence_status_enum NOT NULL DEFAULT 'scheduled',
     reason TEXT, -- Reason for cancellation (e.g., 'missed schedule')
+    latitude double precision,
+    longitude double precision,
+    address text,
+    city VARCHAR(100),
+    region VARCHAR(100),
+    state VARCHAR(100),
+    postcode VARCHAR(20),
+    country VARCHAR(100),
+    timezone VARCHAR(50),
+    gmap_iframe TEXT,
+    check_in_time TIMESTAMPTZ,
+    check_out_time TIMESTAMPTZ,
+    check_in_latitude DOUBLE PRECISION,
+    check_in_longitude DOUBLE PRECISION,
+    check_out_latitude DOUBLE PRECISION,
+    check_out_longitude DOUBLE PRECISION,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP,
@@ -147,6 +163,18 @@ CREATE TABLE schedule_occurrences (
     CONSTRAINT valid_occurrence_time_range CHECK (
         (occurrence_end_time IS NULL OR occurrence_start_time IS NULL) OR
         (occurrence_end_time >= occurrence_start_time)
+    ),
+    CONSTRAINT valid_check_in_out_time CHECK (
+            (check_out_time IS NULL OR check_in_time IS NULL) OR
+            (check_out_time >= check_in_time)
+    ),
+    CONSTRAINT valid_check_in_location CHECK (
+        (check_in_latitude IS NULL OR check_in_longitude IS NULL) OR
+        (check_in_latitude BETWEEN -90 AND 90 AND check_in_longitude BETWEEN -180 AND 180)
+    ),
+    CONSTRAINT valid_check_out_location CHECK (
+        (check_out_latitude IS NULL OR check_out_longitude IS NULL) OR
+        (check_out_latitude BETWEEN -90 AND 90 AND check_out_longitude BETWEEN -180 AND 180)
     )
 );
 
@@ -157,6 +185,34 @@ CREATE INDEX idx_schedule_occurrences_status_schedule_id ON schedule_occurrences
 CREATE INDEX idx_schedule_occurrences_start_date ON public.schedule_occurrences (occurrence_start_date) WHERE deleted_at IS NULL;
 CREATE INDEX idx_occurrences_occurrence_date_status ON schedule_occurrences((occurrence_start_date::timestamptz), status);  -- For today-based queries
 CREATE INDEX idx_schedules_timezone ON public.schedules (timezone) WHERE deleted_at IS NULL;
+
+-- occurrence_check_logs
+DROP TYPE IF EXISTS check_type_enum;
+CREATE TYPE check_type_enum AS ENUM ('check_in', 'check_out');
+
+CREATE TABLE occurrence_check_logs (
+    id VARCHAR(50) DEFAULT nanoid('chk_') PRIMARY KEY,
+    occurrence_id VARCHAR(50) NOT NULL REFERENCES schedule_occurrences(id) ON DELETE CASCADE,
+    schedule_id VARCHAR(50) NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
+    check_type check_type_enum NOT NULL,
+    check_time TIMESTAMPTZ NOT NULL,
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    address TEXT,
+    city VARCHAR(100),
+    region VARCHAR(100),
+    state VARCHAR(100),
+    postcode VARCHAR(20),
+    country VARCHAR(100),
+    timezone VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT valid_check_location CHECK (
+        (latitude IS NULL OR longitude IS NULL) OR
+        (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)
+    )
+);
+
+CREATE INDEX idx_occurrence_check_logs_occurrence_id ON occurrence_check_logs(occurrence_id, check_time DESC);
 
 -- tasks
 DROP TYPE IF EXISTS task_status_enum;
@@ -219,6 +275,7 @@ CREATE TABLE schedule_events (
 -- +goose Down
 -- +goose StatementBegin
 DROP TABLE schedule_events;
+DROP TABLE occurrence_check_logs;
 DROP TABLE schedule_occurrences;
 DROP TABLE tasks;
 DROP TABLE schedules;

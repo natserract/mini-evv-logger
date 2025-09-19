@@ -11,6 +11,48 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type CheckTypeEnum string
+
+const (
+	CheckTypeEnumCheckIn  CheckTypeEnum = "check_in"
+	CheckTypeEnumCheckOut CheckTypeEnum = "check_out"
+)
+
+func (e *CheckTypeEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = CheckTypeEnum(s)
+	case string:
+		*e = CheckTypeEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for CheckTypeEnum: %T", src)
+	}
+	return nil
+}
+
+type NullCheckTypeEnum struct {
+	CheckTypeEnum CheckTypeEnum `json:"check_type_enum"`
+	Valid         bool          `json:"valid"` // Valid is true if CheckTypeEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullCheckTypeEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.CheckTypeEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.CheckTypeEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullCheckTypeEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.CheckTypeEnum), nil
+}
+
 type OccurrenceStatusEnum string
 
 const (
@@ -280,6 +322,24 @@ func (ns NullTaskStatusEnum) Value() (driver.Value, error) {
 	return string(ns.TaskStatusEnum), nil
 }
 
+type OccurrenceCheckLogs struct {
+	ID           string             `json:"id"`
+	OccurrenceID string             `json:"occurrence_id"`
+	ScheduleID   string             `json:"schedule_id"`
+	CheckType    CheckTypeEnum      `json:"check_type"`
+	CheckTime    pgtype.Timestamptz `json:"check_time"`
+	Latitude     pgtype.Float8      `json:"latitude"`
+	Longitude    pgtype.Float8      `json:"longitude"`
+	Address      pgtype.Text        `json:"address"`
+	City         pgtype.Text        `json:"city"`
+	Region       pgtype.Text        `json:"region"`
+	State        pgtype.Text        `json:"state"`
+	Postcode     pgtype.Text        `json:"postcode"`
+	Country      pgtype.Text        `json:"country"`
+	Timezone     pgtype.Text        `json:"timezone"`
+	CreatedAt    pgtype.Timestamp   `json:"created_at"`
+}
+
 type ScheduleEvents struct {
 	ID         pgtype.Text        `json:"id"`
 	ScheduleID string             `json:"schedule_id"`
@@ -302,6 +362,22 @@ type ScheduleOccurrences struct {
 	OccurrenceEndTime   interface{}          `json:"occurrence_end_time"`
 	Status              OccurrenceStatusEnum `json:"status"`
 	Reason              pgtype.Text          `json:"reason"`
+	Latitude            pgtype.Float8        `json:"latitude"`
+	Longitude           pgtype.Float8        `json:"longitude"`
+	Address             pgtype.Text          `json:"address"`
+	City                pgtype.Text          `json:"city"`
+	Region              pgtype.Text          `json:"region"`
+	State               pgtype.Text          `json:"state"`
+	Postcode            pgtype.Text          `json:"postcode"`
+	Country             pgtype.Text          `json:"country"`
+	Timezone            pgtype.Text          `json:"timezone"`
+	GmapIframe          pgtype.Text          `json:"gmap_iframe"`
+	CheckInTime         pgtype.Timestamptz   `json:"check_in_time"`
+	CheckOutTime        pgtype.Timestamptz   `json:"check_out_time"`
+	CheckInLatitude     pgtype.Float8        `json:"check_in_latitude"`
+	CheckInLongitude    pgtype.Float8        `json:"check_in_longitude"`
+	CheckOutLatitude    pgtype.Float8        `json:"check_out_latitude"`
+	CheckOutLongitude   pgtype.Float8        `json:"check_out_longitude"`
 	CreatedAt           pgtype.Timestamp     `json:"created_at"`
 	UpdatedAt           pgtype.Timestamp     `json:"updated_at"`
 	DeletedAt           pgtype.Timestamp     `json:"deleted_at"`

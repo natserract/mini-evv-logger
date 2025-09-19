@@ -342,3 +342,50 @@ FROM tasks
 WHERE id = $1
     AND deleted_at IS NULL
 ORDER BY created_at ASC;
+
+-- name: LogCheckInOut :exec
+select log_check_in_out(
+    sqlc.arg(occurrence_id),
+    sqlc.arg(check_type)::check_type_enum,
+    sqlc.arg(check_time),
+    sqlc.arg(latitude),
+    sqlc.arg(longitude),
+    sqlc.arg(address),
+    sqlc.narg(city),
+    sqlc.narg(region),
+    sqlc.narg(state),
+    sqlc.narg(postcode),
+    sqlc.narg(country),
+    sqlc.narg(timezone)
+);
+
+-- name: GetScheduleOccurrence :one
+SELECT
+    id,
+    schedule_id,
+    occurrence_start_date,
+    occurrence_start_time::text,
+    occurrence_end_date,
+    occurrence_end_time::text,
+    status,
+    reason,
+    latitude,
+    longitude,
+    address,
+    city,
+    region,
+    state,
+    postcode,
+    country,
+    timezone,
+    gmap_iframe,
+    check_in_time,
+    check_out_time,
+    check_in_latitude,
+    check_in_longitude,
+    check_out_latitude,
+    check_out_longitude,
+    created_at,
+    updated_at
+FROM schedule_occurrences
+WHERE id = $1 AND schedule_id = $2 AND deleted_at IS NULL;

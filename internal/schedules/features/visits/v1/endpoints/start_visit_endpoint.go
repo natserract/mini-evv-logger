@@ -55,7 +55,19 @@ func (ep *startVisitEndpoint) handler() app.HandlerFunc {
 		}
 
 		command, err := commands.NewStartVisit(&commands.StartVisit{
-			ScheduleID: scheduleID,
+			ScheduleID:   scheduleID,
+			OccurrenceID: request.OccurrenceID,
+			CheckInTime:  request.CheckInTime,
+			Latitude:     request.Latitude,
+			Longitude:    request.Longitude,
+			Address:      request.Address,
+			City:         request.City,
+			Region:       request.Region,
+			State:        request.State,
+			Country:      request.Country,
+			PostCode:     request.PostCode,
+			TimeZone:     request.TimeZone,
+			GMapIFrame:   request.GMapIFrame,
 		})
 		if err != nil {
 			ep.Logger.Errorf(fmt.Sprintf("[startVisitEndpoint_handler.StructCtx] err: %v", err))

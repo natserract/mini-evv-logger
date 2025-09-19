@@ -519,6 +519,106 @@ func (q *Queries) GetSchedule(ctx context.Context, db DBTX, arg GetScheduleParam
 	return &i, err
 }
 
+const getScheduleOccurrence = `-- name: GetScheduleOccurrence :one
+SELECT
+    id,
+    schedule_id,
+    occurrence_start_date,
+    occurrence_start_time::text,
+    occurrence_end_date,
+    occurrence_end_time::text,
+    status,
+    reason,
+    latitude,
+    longitude,
+    address,
+    city,
+    region,
+    state,
+    postcode,
+    country,
+    timezone,
+    gmap_iframe,
+    check_in_time,
+    check_out_time,
+    check_in_latitude,
+    check_in_longitude,
+    check_out_latitude,
+    check_out_longitude,
+    created_at,
+    updated_at
+FROM schedule_occurrences
+WHERE id = $1 AND schedule_id = $2 AND deleted_at IS NULL
+`
+
+type GetScheduleOccurrenceParams struct {
+	ID         string `json:"id"`
+	ScheduleID string `json:"schedule_id"`
+}
+
+type GetScheduleOccurrenceRow struct {
+	ID                  string               `json:"id"`
+	ScheduleID          string               `json:"schedule_id"`
+	OccurrenceStartDate pgtype.Timestamptz   `json:"occurrence_start_date"`
+	OccurrenceStartTime string               `json:"occurrence_start_time"`
+	OccurrenceEndDate   pgtype.Timestamptz   `json:"occurrence_end_date"`
+	OccurrenceEndTime   string               `json:"occurrence_end_time"`
+	Status              OccurrenceStatusEnum `json:"status"`
+	Reason              pgtype.Text          `json:"reason"`
+	Latitude            pgtype.Float8        `json:"latitude"`
+	Longitude           pgtype.Float8        `json:"longitude"`
+	Address             pgtype.Text          `json:"address"`
+	City                pgtype.Text          `json:"city"`
+	Region              pgtype.Text          `json:"region"`
+	State               pgtype.Text          `json:"state"`
+	Postcode            pgtype.Text          `json:"postcode"`
+	Country             pgtype.Text          `json:"country"`
+	Timezone            pgtype.Text          `json:"timezone"`
+	GmapIframe          pgtype.Text          `json:"gmap_iframe"`
+	CheckInTime         pgtype.Timestamptz   `json:"check_in_time"`
+	CheckOutTime        pgtype.Timestamptz   `json:"check_out_time"`
+	CheckInLatitude     pgtype.Float8        `json:"check_in_latitude"`
+	CheckInLongitude    pgtype.Float8        `json:"check_in_longitude"`
+	CheckOutLatitude    pgtype.Float8        `json:"check_out_latitude"`
+	CheckOutLongitude   pgtype.Float8        `json:"check_out_longitude"`
+	CreatedAt           pgtype.Timestamp     `json:"created_at"`
+	UpdatedAt           pgtype.Timestamp     `json:"updated_at"`
+}
+
+func (q *Queries) GetScheduleOccurrence(ctx context.Context, db DBTX, arg GetScheduleOccurrenceParams) (*GetScheduleOccurrenceRow, error) {
+	row := db.QueryRow(ctx, getScheduleOccurrence, arg.ID, arg.ScheduleID)
+	var i GetScheduleOccurrenceRow
+	err := row.Scan(
+		&i.ID,
+		&i.ScheduleID,
+		&i.OccurrenceStartDate,
+		&i.OccurrenceStartTime,
+		&i.OccurrenceEndDate,
+		&i.OccurrenceEndTime,
+		&i.Status,
+		&i.Reason,
+		&i.Latitude,
+		&i.Longitude,
+		&i.Address,
+		&i.City,
+		&i.Region,
+		&i.State,
+		&i.Postcode,
+		&i.Country,
+		&i.Timezone,
+		&i.GmapIframe,
+		&i.CheckInTime,
+		&i.CheckOutTime,
+		&i.CheckInLatitude,
+		&i.CheckInLongitude,
+		&i.CheckOutLatitude,
+		&i.CheckOutLongitude,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return &i, err
+}
+
 const getTask = `-- name: GetTask :one
 SELECT id, schedule_id, name, description, status, completed_at, cancelled_at, notes, created_at, updated_at
 FROM tasks
@@ -781,6 +881,56 @@ func (q *Queries) GetUpcomingTodaySchedules(ctx context.Context, db DBTX, arg Ge
 		return nil, err
 	}
 	return items, nil
+}
+
+const logCheckInOut = `-- name: LogCheckInOut :exec
+select log_check_in_out(
+    $1,
+    $2::check_type_enum,
+    $3,
+    $4,
+    $5,
+    $6,
+    $7,
+    $8,
+    $9,
+    $10,
+    $11,
+    $12
+)
+`
+
+type LogCheckInOutParams struct {
+	OccurrenceID string             `json:"occurrence_id"`
+	CheckType    CheckTypeEnum      `json:"check_type"`
+	CheckTime    pgtype.Timestamptz `json:"check_time"`
+	Latitude     float64            `json:"latitude"`
+	Longitude    float64            `json:"longitude"`
+	Address      string             `json:"address"`
+	City         pgtype.Text        `json:"city"`
+	Region       pgtype.Text        `json:"region"`
+	State        pgtype.Text        `json:"state"`
+	Postcode     pgtype.Text        `json:"postcode"`
+	Country      pgtype.Text        `json:"country"`
+	Timezone     pgtype.Text        `json:"timezone"`
+}
+
+func (q *Queries) LogCheckInOut(ctx context.Context, db DBTX, arg LogCheckInOutParams) error {
+	_, err := db.Exec(ctx, logCheckInOut,
+		arg.OccurrenceID,
+		arg.CheckType,
+		arg.CheckTime,
+		arg.Latitude,
+		arg.Longitude,
+		arg.Address,
+		arg.City,
+		arg.Region,
+		arg.State,
+		arg.Postcode,
+		arg.Country,
+		arg.Timezone,
+	)
+	return err
 }
 
 const markMissedOccurances = `-- name: MarkMissedOccurances :many

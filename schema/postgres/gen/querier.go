@@ -17,9 +17,11 @@ type Querier interface {
 	GetCurrentUser(ctx context.Context, db DBTX) (*GetCurrentUserRow, error)
 	GetMissedSchedules(ctx context.Context, db DBTX, arg GetMissedSchedulesParams) ([]*GetMissedSchedulesRow, error)
 	GetSchedule(ctx context.Context, db DBTX, arg GetScheduleParams) (*GetScheduleRow, error)
+	GetScheduleOccurrence(ctx context.Context, db DBTX, arg GetScheduleOccurrenceParams) (*GetScheduleOccurrenceRow, error)
 	GetTask(ctx context.Context, db DBTX, id string) (*GetTaskRow, error)
 	GetTodayCompletedSchedules(ctx context.Context, db DBTX, arg GetTodayCompletedSchedulesParams) ([]*GetTodayCompletedSchedulesRow, error)
 	GetUpcomingTodaySchedules(ctx context.Context, db DBTX, arg GetUpcomingTodaySchedulesParams) ([]*GetUpcomingTodaySchedulesRow, error)
+	LogCheckInOut(ctx context.Context, db DBTX, arg LogCheckInOutParams) error
 	MarkMissedOccurances(ctx context.Context, db DBTX, arg MarkMissedOccurancesParams) ([]string, error)
 	UpdateTaskStatus(ctx context.Context, db DBTX, arg UpdateTaskStatusParams) (interface{}, error)
 }
