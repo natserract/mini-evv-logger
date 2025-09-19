@@ -9,9 +9,16 @@ import (
 )
 
 type Querier interface {
-	GetMissedSchedules(ctx context.Context, db DBTX, userID string) ([]*GetMissedSchedulesRow, error)
-	GetTodayCompletedSchedules(ctx context.Context, db DBTX, userID string) ([]*GetTodayCompletedSchedulesRow, error)
-	GetUpcomingTodaySchedules(ctx context.Context, db DBTX, userID string) ([]*GetUpcomingTodaySchedulesRow, error)
+	CountMissedSchedules(ctx context.Context, db DBTX, arg CountMissedSchedulesParams) (int64, error)
+	CountTodayCompletedSchedules(ctx context.Context, db DBTX, arg CountTodayCompletedSchedulesParams) (int64, error)
+	CountUpcomingTodaySchedules(ctx context.Context, db DBTX, arg CountUpcomingTodaySchedulesParams) (int64, error)
+	GetAllSchedules(ctx context.Context, db DBTX, arg GetAllSchedulesParams) ([]*GetAllSchedulesRow, error)
+	GetAllTasksByScheduleID(ctx context.Context, db DBTX, scheduleID string) ([]*GetAllTasksByScheduleIDRow, error)
+	GetCurrentUser(ctx context.Context, db DBTX) (*GetCurrentUserRow, error)
+	GetMissedSchedules(ctx context.Context, db DBTX, arg GetMissedSchedulesParams) ([]*GetMissedSchedulesRow, error)
+	GetSchedule(ctx context.Context, db DBTX, arg GetScheduleParams) (*GetScheduleRow, error)
+	GetTodayCompletedSchedules(ctx context.Context, db DBTX, arg GetTodayCompletedSchedulesParams) ([]*GetTodayCompletedSchedulesRow, error)
+	GetUpcomingTodaySchedules(ctx context.Context, db DBTX, arg GetUpcomingTodaySchedulesParams) ([]*GetUpcomingTodaySchedulesRow, error)
 	MarkMissedOccurances(ctx context.Context, db DBTX, arg MarkMissedOccurancesParams) ([]string, error)
 	UpdateTask(ctx context.Context, db DBTX, arg UpdateTaskParams) (interface{}, error)
 }

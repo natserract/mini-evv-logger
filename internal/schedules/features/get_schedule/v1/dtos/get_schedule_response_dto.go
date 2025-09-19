@@ -1,5 +1,5 @@
 package dtos
 
-type GetScheduleResponseDTO struct {
-	ID string `json:"id"`
-}
+import "github.com/natserract/mini-evv-logger/internal/schedules/models"
+
+type GetScheduleResponseDTO = models.ScheduleReadModel

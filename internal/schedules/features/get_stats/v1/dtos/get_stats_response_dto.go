@@ -1,7 +1,7 @@
 package dtos
 
 type GetScheduleStatsResponseDTO struct {
-	TotalMissedSchedule          int `json:"total_missed_schedule"`
-	TotalUpcomingTodaySchedule   int `json:"total_upcoming_today_schedule"`
-	TotalTodaysCompletedSchedule int `json:"total_todays_completed_schedule"`
+	TotalMissedSchedules          int64 `json:"total_missed_schedules"`
+	TotalUpcomingTodaySchedules   int64 `json:"total_upcoming_today_schedules"`
+	TotalTodaysCompletedSchedules int64 `json:"total_todays_completed_schedules"`
 }

@@ -8,18 +8,35 @@ SELECT * FROM update_task_with_user(
    sqlc.narg('cancelled_at')
 );
 
+-- name: GetCurrentUser :one
+SELECT
+    id,
+    name,
+    username,
+    email,
+    avatar_url,
+    phone_number,
+    whatsapp_number,
+    created_at,
+    updated_at
+FROM users
+LIMIT 1;
+
 -- name: GetMissedSchedules :many
 SELECT
     so.id AS occurrence_id,
     so.schedule_id,
     ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AS occurrence_start,
     ((so.occurrence_end_date AT TIME ZONE s.timezone)::date + (so.occurrence_end_time::time)) AT TIME ZONE s.timezone AS occurrence_end,
+    so.occurrence_start_time::text as occurrence_start_time,
+    so.occurrence_end_time::text as occurrence_end_time,
     so.status,
     so.reason,
     s.user_id,
     s.name,
     s.type,
     s.level,
+    s.gmap_iframe,
     s.latitude,
     s.longitude,
     s.timezone,
@@ -36,11 +53,27 @@ INNER JOIN
 WHERE
     so.status = 'scheduled'
     AND s.user_id = sqlc.arg('user_id')
+    AND s."type" = sqlc.arg('type')
     AND ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone < CURRENT_TIMESTAMP
     AND so.deleted_at IS NULL
     AND s.deleted_at IS NULL
 ORDER BY
     occurrence_start ASC;
+
+-- name: CountMissedSchedules :one
+SELECT
+    COUNT(*) AS missed_schedules_count
+FROM
+    schedule_occurrences so
+INNER JOIN
+    schedules s ON so.schedule_id = s.id
+WHERE
+    so.status = 'scheduled'
+    AND s.user_id = sqlc.arg('user_id')
+    AND s."type" = sqlc.arg('type')
+    AND ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone < CURRENT_TIMESTAMP
+    AND so.deleted_at IS NULL
+    AND s.deleted_at IS NULL;
 
 -- name: GetUpcomingTodaySchedules :many
 SELECT
@@ -48,12 +81,15 @@ SELECT
     so.schedule_id,
     ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AS occurrence_start,
     ((so.occurrence_end_date AT TIME ZONE s.timezone)::date + (so.occurrence_end_time::time)) AT TIME ZONE s.timezone AS occurrence_end,
+    so.occurrence_start_time::text as occurrence_start_time,
+    so.occurrence_end_time::text as occurrence_end_time,
     so.status,
     so.reason,
     s.user_id,
     s.name,
     s.type,
     s.level,
+    s.gmap_iframe,
     s.latitude,
     s.longitude,
     s.timezone,
@@ -70,6 +106,7 @@ INNER JOIN
 WHERE
     so.status = 'scheduled'
     AND s.user_id = sqlc.arg('user_id')
+    AND s."type" = sqlc.arg('type')
     AND ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone >= CURRENT_TIMESTAMP
     AND (((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AT TIME ZONE s.timezone)::date = (CURRENT_TIMESTAMP AT TIME ZONE s.timezone)::date
     AND so.deleted_at IS NULL
@@ -77,18 +114,37 @@ WHERE
 ORDER BY
     occurrence_start ASC;
 
+-- name: CountUpcomingTodaySchedules :one
+SELECT
+    COUNT(*) AS upcoming_schedules_count
+FROM
+    schedule_occurrences so
+INNER JOIN
+    schedules s ON so.schedule_id = s.id
+WHERE
+    so.status = 'scheduled'
+    AND s.user_id = sqlc.arg('user_id')
+    AND s."type" = sqlc.arg('type')
+    AND ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone >= CURRENT_TIMESTAMP
+    AND (((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AT TIME ZONE s.timezone)::date = (CURRENT_TIMESTAMP AT TIME ZONE s.timezone)::date
+    AND so.deleted_at IS NULL
+    AND s.deleted_at IS NULL;
+
 -- name: GetTodayCompletedSchedules :many
 SELECT
     so.id AS occurrence_id,
     so.schedule_id,
     ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AS occurrence_start,
     ((so.occurrence_end_date AT TIME ZONE s.timezone)::date + (so.occurrence_end_time::time)) AT TIME ZONE s.timezone AS occurrence_end,
+    so.occurrence_start_time::text as occurrence_start_time,
+    so.occurrence_end_time::text as occurrence_end_time,
     so.status,
     so.reason,
     s.user_id,
     s.name,
     s.type,
     s.level,
+    s.gmap_iframe,
     s.latitude,
     s.longitude,
     s.timezone,
@@ -105,11 +161,27 @@ INNER JOIN
 WHERE
     so.status = 'completed'
     AND s.user_id = sqlc.arg('user_id')
+    AND s."type" = sqlc.arg('type')
     AND (((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AT TIME ZONE s.timezone)::date = (CURRENT_TIMESTAMP AT TIME ZONE s.timezone)::date
     AND so.deleted_at IS NULL
     AND s.deleted_at IS NULL
 ORDER BY
     occurrence_start ASC;
+
+-- name: CountTodayCompletedSchedules :one
+SELECT
+    COUNT(*) AS completed_schedules_count
+FROM
+    schedule_occurrences so
+INNER JOIN
+    schedules s ON so.schedule_id = s.id
+WHERE
+    so.status = 'completed'
+    AND s.user_id = sqlc.arg('user_id')
+    AND s."type" = sqlc.arg('type')
+    AND (((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AT TIME ZONE s.timezone)::date = (CURRENT_TIMESTAMP AT TIME ZONE s.timezone)::date
+    AND so.deleted_at IS NULL
+    AND s.deleted_at IS NULL;
 
 -- name: MarkMissedOccurances :many
 WITH candidate_occurrences AS (
@@ -178,3 +250,88 @@ update_periodic as (
 SELECT id FROM update_one_time
 UNION
 SELECT id FROM update_periodic;
+
+-- name: GetAllSchedules :many
+SELECT
+    so.id AS occurrence_id,
+    so.schedule_id,
+    ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AS occurrence_start,
+    ((so.occurrence_end_date AT TIME ZONE s.timezone)::date + (so.occurrence_end_time::time)) AT TIME ZONE s.timezone AS occurrence_end,
+    so.occurrence_start_time::text as occurrence_start_time,
+    so.occurrence_end_time::text as occurrence_end_time,
+    so.status,
+    so.reason,
+    s.user_id,
+    s.name,
+    s.type,
+    s.level,
+    s.gmap_iframe,
+    s.latitude,
+    s.longitude,
+    s.timezone,
+    s.address,
+    s.city,
+    s.region,
+    s.state,
+    s.postcode,
+    s.country
+FROM
+    schedule_occurrences so
+INNER JOIN
+    schedules s ON so.schedule_id = s.id
+WHERE
+    s.user_id = sqlc.arg('user_id')
+    AND s."type" = sqlc.arg('type')
+    AND (
+        sqlc.narg('by_today')::boolean IS NULL OR sqlc.narg('by_today')::boolean = FALSE
+        OR (
+            ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone >= CURRENT_TIMESTAMP
+            AND (((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone)::date = (CURRENT_TIMESTAMP AT TIME ZONE s.timezone)::date
+        )
+    )
+    AND so.deleted_at IS NULL
+    AND s.deleted_at IS NULL
+ORDER BY
+    occurrence_start ASC;
+
+-- name: GetSchedule :one
+SELECT
+    so.id AS occurrence_id,
+    so.schedule_id,
+    ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone AS occurrence_start,
+    ((so.occurrence_end_date AT TIME ZONE s.timezone)::date + (so.occurrence_end_time::time)) AT TIME ZONE s.timezone AS occurrence_end,
+    so.occurrence_start_time::text as occurrence_start_time,
+    so.occurrence_end_time::text as occurrence_end_time,
+    so.status,
+    so.reason,
+    s.user_id,
+    s.name,
+    s.type,
+    s.level,
+    s.gmap_iframe,
+    s.latitude,
+    s.longitude,
+    s.timezone,
+    s.address,
+    s.city,
+    s.region,
+    s.state,
+    s.postcode,
+    s.country
+FROM
+    schedule_occurrences so
+INNER JOIN
+    schedules s ON so.schedule_id = s.id
+WHERE
+    s.user_id = sqlc.arg('user_id')
+    AND s.id = sqlc.arg('schedule_id')
+    AND s."type" = sqlc.arg('type')
+    AND so.deleted_at IS NULL
+    AND s.deleted_at IS NULL;
+
+-- name: GetAllTasksByScheduleID :many
+SELECT id, schedule_id, name, description, status, completed_at, cancelled_at, notes, created_at, updated_at
+FROM tasks
+WHERE schedule_id = $1
+    AND deleted_at IS NULL
+ORDER BY created_at ASC;

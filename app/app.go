@@ -71,7 +71,7 @@ func (a *App) RegisterSharedModules() fx.Option {
 		appconfig.Module,
 		hertz.Module,
 		postgres.Module,
-		fx.Provide(func(cfg *appconfig.Config) *redis.Client {
+		fx.Provide(func(cfg *appconfig.Config, env environment.Environment) *redis.Client {
 			url := cfg.RedisURL
 			opts, err := redis.ParseURL(url) // use v9
 			if err != nil {
