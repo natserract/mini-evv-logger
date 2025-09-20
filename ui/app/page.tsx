@@ -8,9 +8,10 @@ import { MoreHorizontal, MapPin, Calendar, Clock } from "lucide-react";
 import Link from "next/link";
 import { useSnapshot } from "valtio";
 import { userStore, scheduleStore } from "@/store";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { getCurrentUser } from "@/apis/user";
-import { getSchedules, getDashboardMetrics } from "@/apis/schedules";
+import { getSchedules, getScheduleStats } from "@/apis/schedules";
+import { getDeviceGeolocation } from "@/lib/geolocation";
 
 export default function Home() {
     const userSnap = useSnapshot(userStore);
@@ -18,6 +19,9 @@ export default function Home() {
 
     useEffect(() => {
         const loadData = async () => {
+            const location = await getDeviceGeolocation();
+            console.log("location", location);
+
             try {
                 userStore.setLoading(true);
                 scheduleStore.setLoading(true);
@@ -29,11 +33,11 @@ export default function Home() {
                 // Load schedules and metrics
                 const [schedules, metrics] = await Promise.all([
                     getSchedules(),
-                    getDashboardMetrics(),
+                    getScheduleStats(),
                 ]);
 
-                scheduleStore.setSchedules(schedules);
-                scheduleStore.setMetrics(metrics);
+                scheduleStore.setSchedules(schedules.data!);
+                scheduleStore.setMetrics(metrics.data!);
             } catch (error) {
                 console.error("Failed to load dashboard data:", error);
             } finally {
@@ -56,20 +60,24 @@ export default function Home() {
                         Scheduled
                     </Badge>
                 );
-            case "in-progress":
+            case "in_progress":
                 return (
                     <Badge className="bg-orange-100 text-orange-700 hover:bg-orange-100">
                         In-progress
                     </Badge>
                 );
-            case "complete":
+            case "completed":
                 return (
                     <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
-                        Complete
+                        Completed
                     </Badge>
                 );
-            case "canceled":
-                return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Canceled</Badge>;
+            case "cancelled":
+                return (
+                    <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Cancelled</Badge>
+                );
+            case "missed":
+                return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Missed</Badge>;
             default:
                 return <Badge variant="secondary">Unknown</Badge>;
         }
@@ -89,7 +97,7 @@ export default function Home() {
                         Clock In Now
                     </Button>
                 );
-            case "in-progress":
+            case "in_progress":
                 return (
                     <div className="flex gap-2">
                         <Button
@@ -107,7 +115,7 @@ export default function Home() {
                         </Button>
                     </div>
                 );
-            case "complete":
+            case "completed":
                 return (
                     <Button
                         variant="outline"
@@ -174,7 +182,7 @@ export default function Home() {
                     <Card className="bg-white">
                         <CardContent className="p-6 text-center">
                             <div className="text-3xl font-bold text-red-600 mb-2">
-                                {scheduleSnap.metrics?.missedScheduled || 0}
+                                {scheduleSnap.metrics?.total_missed_schedules || 0}
                             </div>
                             <div className="text-sm text-gray-600">Missed Scheduled</div>
                         </CardContent>
@@ -182,7 +190,7 @@ export default function Home() {
                     <Card className="bg-white">
                         <CardContent className="p-6 text-center">
                             <div className="text-3xl font-bold text-orange-600 mb-2">
-                                {scheduleSnap.metrics?.upcomingToday || 0}
+                                {scheduleSnap.metrics?.total_upcoming_today_schedules || 0}
                             </div>
                             <div className="text-sm text-gray-600">
                                 Upcoming Today&apos;s Schedule
@@ -192,7 +200,7 @@ export default function Home() {
                     <Card className="bg-white">
                         <CardContent className="p-6 text-center">
                             <div className="text-3xl font-bold text-green-600 mb-2">
-                                {scheduleSnap.metrics?.completedToday || 0}
+                                {scheduleSnap.metrics?.total_todays_completed_schedules || 0}
                             </div>
                             <div className="text-sm text-gray-600">
                                 Today&apos;s Completed Schedule
@@ -216,18 +224,20 @@ export default function Home() {
                     <div className="divide-y divide-gray-100">
                         {scheduleSnap.schedules.map((schedule) => (
                             <Link
-                                key={schedule.id}
-                                href={`/schedule/${schedule.id}`}
+                                key={schedule.occurrence_id}
+                                href={`/schedule/${schedule.id}/occurance/${schedule.occurrence_id}`}
                                 className="block p-6 hover:bg-gray-50 transition-colors"
                             >
                                 <div className="flex items-start justify-between mb-4">
                                     <div className="flex items-center gap-3">
                                         <Avatar className="w-10 h-10">
                                             <AvatarImage
-                                                src={schedule.caregiverAvatar || "/placeholder.svg"}
+                                                src={
+                                                    schedule.User?.avatar_url || "/placeholder.svg"
+                                                }
                                             />
                                             <AvatarFallback className="bg-gray-300 text-gray-700">
-                                                {schedule.caregiverName
+                                                {schedule.User?.name
                                                     .split(" ")
                                                     .map((n) => n[0])
                                                     .join("")}
@@ -235,23 +245,23 @@ export default function Home() {
                                         </Avatar>
                                         <div>
                                             <div className="font-medium text-gray-900">
-                                                {schedule.caregiverName}
+                                                {schedule.User?.name}
                                             </div>
                                             <div className="text-sm text-gray-500">
-                                                {schedule.serviceName}
+                                                schedule.serviceName
                                             </div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         {getStatusBadge(schedule.status)}
                                         <Button variant="ghost" size="sm">
-                                            <MoreHorizontal className="w-4 h-4" />
+                                            <MoreHorizontal className="w-4 h-4  text-black" />
                                         </Button>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2 text-sm text-gray-600 mb-4">
                                     <MapPin className="w-4 h-4" />
-                                    <span>{schedule.location}</span>
+                                    <span>{schedule.address}</span>
                                 </div>
                                 <div className="bg-blue-50 rounded-lg p-4">
                                     <div className="flex items-center justify-between">
@@ -259,13 +269,13 @@ export default function Home() {
                                             <div className="flex items-center gap-2">
                                                 <Calendar className="w-4 h-4 text-blue-600" />
                                                 <span className="text-sm text-gray-700">
-                                                    {schedule.date}
+                                                    {schedule.start_date}
                                                 </span>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <Clock className="w-4 h-4 text-blue-600" />
                                                 <span className="text-sm text-gray-700">
-                                                    {schedule.startTime} - {schedule.endTime}
+                                                    {schedule.start_time} - {schedule.end_time}
                                                 </span>
                                             </div>
                                         </div>

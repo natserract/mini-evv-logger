@@ -19,7 +19,7 @@ FROM
 INNER JOIN
     schedules s ON so.schedule_id = s.id
 WHERE
-    so.status = 'scheduled'
+    so.status = 'missed'
     AND s.user_id = $1
     AND s."type" = $2
     AND ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone < CURRENT_TIMESTAMP
@@ -339,7 +339,7 @@ FROM
 INNER JOIN
     schedules s ON so.schedule_id = s.id
 WHERE
-    so.status = 'scheduled'
+    so.status = 'missed'
     AND s.user_id = $1
     AND s."type" = $2
     AND ((so.occurrence_start_date AT TIME ZONE s.timezone)::date + (so.occurrence_start_time::time)) AT TIME ZONE s.timezone < CURRENT_TIMESTAMP

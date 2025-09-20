@@ -12,6 +12,7 @@ export default defineConfig({
         },
         testTimeout: 15_000,
     },
+    envPrefix: ["VITE_", "GEOCODE_"], // Allow GEOCODE_ prefix for env variables
     resolve: {
         alias: {
             "@": new URL("./", import.meta.url).pathname,

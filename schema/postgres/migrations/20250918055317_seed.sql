@@ -20,15 +20,15 @@ new_schedule as (
         thumbnail_url, notes, created_at, updated_at
 	)
 	select * from (
-        -- Schedule 1: Morning Fitness Routine (one time)
+        -- Schedule 1: Morning Meeting (one-time, active)
         select
             new_user.id,
             'Morning Meeting',
             'one-time'::schedule_type_enum,
             'active'::schedule_status_enum,
-            '2025-01-15 09:00:00+08'::timestamptz,
+            '2025-09-25 09:00:00+08'::timestamptz,
             '09:00:00+08'::timetz,
-            '2025-01-15 10:00:00+08'::timestamptz,
+            '2025-09-25 10:00:00+08'::timestamptz,
             '10:00:00+08'::timetz,
             NULL,
             NULL,
@@ -47,17 +47,17 @@ new_schedule as (
             'Asia/Makassar',
             '<iframe>...</iframe>',
             'medium'::schedule_level_enum,
-            'Morning Fitness Routine',
+            'Morning team sync meeting',
             NULL,
             NULL,
             NULL,
             '2025-09-18 12:00:00+08'::timestamptz,
-            '2025-09-18 12:00:00+08'::timestamptz
+            '2025-09-20 16:30:00+08'::timestamptz
         from new_user
 
         UNION ALL
 
-		-- Schedule 2: Weekly Team Meeting
+		-- Schedule 2: Weekly Maintenance (periodic)
 		select
 		    new_user.id,
 			'Weekly Maintenance',
@@ -94,7 +94,7 @@ new_schedule as (
 
 		UNION ALL
 
-		-- Schedule 3: Doctor Appointment (new one-time)
+		-- Schedule 3: Doctor Appointment (one-time, pending)
         select
             new_user.id,
             'Doctor Appointment',
@@ -128,6 +128,154 @@ new_schedule as (
             '2025-09-18 12:30:00+08'::timestamptz,
             '2025-09-18 12:30:00+08'::timestamptz
         from new_user
+
+		UNION ALL
+
+		-- Schedule 4: Project Kickoff (one-time, pending)
+        select
+            new_user.id,
+            'Project Kickoff',
+            'one-time'::schedule_type_enum,
+            'pending'::schedule_status_enum,
+            '2025-10-01 14:00:00+08'::timestamptz,
+            '14:00:00+08'::timetz,
+            '2025-10-01 15:30:00+08'::timestamptz,
+            '15:30:00+08'::timetz,
+            NULL,
+            NULL,
+            NULL::schedule_interval_enum,
+            NULL,
+            30,
+            0,
+            -6.1751,
+            106.8650,
+            'Jl. Sudirman No. 1',
+            'Jakarta',
+            'Jakarta',
+            'DKI Jakarta',
+            '10110',
+            'Indonesia',
+            'Asia/Makassar',
+            '<iframe>...</iframe>',
+            'high'::schedule_level_enum,
+            'Kickoff meeting for new project phase',
+            NULL,
+            NULL,
+            NULL,
+            '2025-09-20 16:30:00+08'::timestamptz,
+            '2025-09-20 16:30:00+08'::timestamptz
+        from new_user
+
+		UNION ALL
+
+		-- Schedule 5: Client Presentation (one-time, paused)
+        select
+            new_user.id,
+            'Client Presentation',
+            'one-time'::schedule_type_enum,
+            'paused'::schedule_status_enum,
+            '2025-09-30 10:00:00+08'::timestamptz,
+            '10:00:00+08'::timetz,
+            '2025-09-30 11:00:00+08'::timestamptz,
+            '11:00:00+08'::timetz,
+            NULL,
+            NULL,
+            NULL::schedule_interval_enum,
+            NULL,
+            30,
+            0,
+            -6.1751,
+            106.8650,
+            'Jl. Sudirman No. 1',
+            'Jakarta',
+            'Jakarta',
+            'DKI Jakarta',
+            '10110',
+            'Indonesia',
+            'Asia/Makassar',
+            '<iframe>...</iframe>',
+            'medium'::schedule_level_enum,
+            'Presentation to client on project updates',
+            NULL,
+            NULL,
+            'Paused due to client rescheduling request',
+            '2025-09-20 16:30:00+08'::timestamptz,
+            '2025-09-20 16:30:00+08'::timestamptz
+        from new_user
+
+		UNION ALL
+
+		-- Schedule 6: Training Session (one-time, completed)
+        select
+            new_user.id,
+            'Training Session',
+            'one-time'::schedule_type_enum,
+            'completed'::schedule_status_enum,
+            '2025-09-15 13:00:00+08'::timestamptz,
+            '13:00:00+08'::timetz,
+            '2025-09-15 15:00:00+08'::timestamptz,
+            '15:00:00+08'::timetz,
+            NULL,
+            NULL,
+            NULL::schedule_interval_enum,
+            NULL,
+            30,
+            0,
+            -6.1751,
+            106.8650,
+            'Jl. Sudirman No. 1',
+            'Jakarta',
+            'Jakarta',
+            'DKI Jakarta',
+            '10110',
+            'Indonesia',
+            'Asia/Makassar',
+            '<iframe>...</iframe>',
+            'medium'::schedule_level_enum,
+            'Team training on new software tools',
+            NULL,
+            NULL,
+            'Completed successfully',
+            '2025-09-15 12:00:00+08'::timestamptz,
+            '2025-09-15 15:00:00+08'::timestamptz
+        from new_user
+
+		UNION ALL
+
+		-- Schedule 7: Workshop (one-time, cancelled)
+        select
+            new_user.id,
+            'Workshop',
+            'one-time'::schedule_type_enum,
+            'cancelled'::schedule_status_enum,
+            '2025-09-18 09:00:00+08'::timestamptz,
+            '09:00:00+08'::timetz,
+            '2025-09-18 12:00:00+08'::timestamptz,
+            '12:00:00+08'::timetz,
+            NULL,
+            NULL,
+            NULL::schedule_interval_enum,
+            NULL,
+            30,
+            0,
+            -6.1751,
+            106.8650,
+            'Jl. Sudirman No. 1',
+            'Jakarta',
+            'Jakarta',
+            'DKI Jakarta',
+            '10110',
+            'Indonesia',
+            'Asia/Makassar',
+            '<iframe>...</iframe>',
+            'low'::schedule_level_enum,
+            'Workshop on process improvement',
+            NULL,
+            NULL,
+            'Cancelled due to low attendance',
+            '2025-09-18 08:00:00+08'::timestamptz,
+            '2025-09-18 08:30:00+08'::timestamptz
+        from new_user
 	) schedules_data
 	returning id
 )
@@ -136,61 +284,37 @@ INSERT INTO tasks (
     notes, created_at, updated_at
 )
 SELECT * FROM (
-    -- Tasks for Morning Fitness Routine (Schedule 1)
+    -- Tasks for Morning Meeting (Schedule 1)
     SELECT
-        s.id, 'Warm-up Stretches',
-        'Complete 10-minute full body stretching routine to prepare muscles for workout',
+        s.id, 'Prepare Agenda',
+        'Draft and share meeting agenda with team',
         'completed'::task_status_enum,
-        '2024-01-15 06:05:00+00'::timestamptz, NULL::timestamptz,
-        'Focused on hamstrings and shoulders. Feeling more flexible today.',
-        '2024-01-15 06:00:00+00'::timestamptz, '2024-01-15 06:05:00+00'::timestamptz
+        '2025-09-24 15:00:00+08'::timestamptz, NULL::timestamptz,
+        'Agenda shared via email',
+        '2025-09-20 16:30:00+08'::timestamptz, '2025-09-24 15:00:00+08'::timestamptz
     FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 0)
 
     UNION ALL
 
     SELECT
-        s.id, 'Cardio Session',
-        '20-minute high-intensity cardio workout including burpees, jumping jacks, and mountain climbers',
-        'completed'::task_status_enum,
-        '2024-01-15 06:25:00+00'::timestamptz, NULL::timestamptz,
-        'Heart rate reached target zone of 150-160 bpm. Great sweat session!',
-        '2024-01-15 06:05:00+00'::timestamptz, '2024-01-15 06:25:00+00'::timestamptz
-    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 0)
-
-    UNION ALL
-
-    SELECT
-        s.id, 'Strength Training',
-        'Upper body strength training focusing on push-ups, planks, and resistance exercises',
-        'in_progress'::task_status_enum,
-        NULL::timestamptz,
-        NULL::timestamptz,
-        'Started with 3 sets of push-ups, need to complete plank routine',
-        '2024-01-15 06:25:00+00'::timestamptz, '2024-01-15 06:30:00+00'::timestamptz
-    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 0)
-
-    UNION ALL
-
-    SELECT
-        s.id, 'Cool-down Stretching',
-        'Final 10-minute cool-down stretching and breathing exercises',
+        s.id, 'Lead Discussion',
+        'Facilitate team discussion on project updates',
         'not_started'::task_status_enum,
-        NULL::timestamptz,
-        NULL::timestamptz,
-        NULL::text,
-        '2024-01-15 06:50:00+00'::timestamptz, '2024-01-15 06:50:00+00'::timestamptz
+        NULL::timestamptz, NULL::timestamptz,
+        NULL,
+        '2025-09-20 16:30:00+08'::timestamptz, '2025-09-20 16:30:00+08'::timestamptz
     FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 0)
 
     UNION ALL
 
-    -- Tasks for Weekly Team Standup (Schedule 2)
+    -- Tasks for Weekly Maintenance (Schedule 2)
     SELECT
         s.id, 'Review Sprint Progress',
         'Review completed tasks from current sprint and update progress in project management tool',
         'completed'::task_status_enum,
-        '2024-01-08 09:15:00+00'::timestamptz, NULL::timestamptz,
+        '2025-09-15 09:15:00+08'::timestamptz, NULL::timestamptz,
         'Sprint is 80% complete. All major features are done, working on bug fixes.',
-        '2024-01-08 09:00:00+00'::timestamptz, '2024-01-08 09:15:00+00'::timestamptz
+        '2025-09-15 09:00:00+08'::timestamptz, '2025-09-15 09:15:00+08'::timestamptz
     FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 1)
 
     UNION ALL
@@ -199,9 +323,9 @@ SELECT * FROM (
         s.id, 'Discuss Blockers',
         'Identify and discuss any blockers or impediments affecting team productivity',
         'completed'::task_status_enum,
-        '2024-01-08 09:30:00+00'::timestamptz, NULL::timestamptz,
+        '2025-09-15 09:30:00+08'::timestamptz, NULL::timestamptz,
         'Database performance issue resolved. Waiting for QA feedback on feature X.',
-        '2024-01-08 09:15:00+00'::timestamptz, '2024-01-08 09:30:00+00'::timestamptz
+        '2025-09-15 09:15:00+08'::timestamptz, '2025-09-15 09:30:00+08'::timestamptz
     FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 1)
 
     UNION ALL
@@ -210,9 +334,9 @@ SELECT * FROM (
         s.id, 'Plan Upcoming Tasks',
         'Plan and assign tasks for the upcoming week based on sprint goals',
         'completed'::task_status_enum,
-        '2024-01-08 09:45:00+00'::timestamptz, NULL::timestamptz,
+        '2025-09-15 09:45:00+08'::timestamptz, NULL::timestamptz,
         'Assigned 3 new tasks. Focus on testing and deployment preparation.',
-        '2024-01-08 09:30:00+00'::timestamptz, '2024-01-08 09:45:00+00'::timestamptz
+        '2025-09-15 09:30:00+08'::timestamptz, '2025-09-15 09:45:00+08'::timestamptz
     FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 1)
 
     UNION ALL
@@ -221,9 +345,9 @@ SELECT * FROM (
         s.id, 'Team Sync Updates',
         'Share individual updates and coordinate cross-team dependencies',
         'completed'::task_status_enum,
-        '2024-01-08 10:00:00+00'::timestamptz, NULL::timestamptz,
+        '2025-09-15 10:00:00+08'::timestamptz, NULL::timestamptz,
         'Good alignment across teams. Marketing needs API docs by Friday.',
-        '2024-01-08 09:45:00+00'::timestamptz, '2024-01-08 10:00:00+00'::timestamptz
+        '2025-09-15 09:45:00+08'::timestamptz, '2025-09-15 10:00:00+08'::timestamptz
     FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 1)
 
     UNION ALL
@@ -232,10 +356,10 @@ SELECT * FROM (
     SELECT
         s.id, 'Check Vitals',
         'Nurse to check blood pressure, temperature, and weight before consultation',
-        'completed'::task_status_enum,
-        '2025-02-05 07:05:00+00'::timestamptz, NULL::timestamptz,
-        'Blood pressure 120/80, weight 65kg, all normal',
-        '2025-02-05 07:00:00+00'::timestamptz, '2025-02-05 07:05:00+00'::timestamptz
+        'not_started'::task_status_enum,
+        NULL::timestamptz, NULL::timestamptz,
+        NULL,
+        '2025-09-20 16:30:00+08'::timestamptz, '2025-09-20 16:30:00+08'::timestamptz
     FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 2)
 
     UNION ALL
@@ -246,8 +370,100 @@ SELECT * FROM (
         'not_started'::task_status_enum,
         NULL::timestamptz, NULL::timestamptz,
         NULL,
-        '2025-02-05 07:10:00+00'::timestamptz, '2025-02-05 07:10:00+00'::timestamptz
+        '2025-09-20 16:30:00+08'::timestamptz, '2025-09-20 16:30:00+08'::timestamptz
     FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 2)
+
+    UNION ALL
+
+    -- Tasks for Project Kickoff (Schedule 4)
+    SELECT
+        s.id, 'Prepare Materials',
+        'Create presentation slides and project timeline',
+        'not_started'::task_status_enum,
+        NULL::timestamptz, NULL::timestamptz,
+        NULL,
+        '2025-09-20 16:30:00+08'::timestamptz, '2025-09-20 16:30:00+08'::timestamptz
+    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 3)
+
+    UNION ALL
+
+    SELECT
+        s.id, 'Invite Stakeholders',
+        'Send meeting invites to all project stakeholders',
+        'not_started'::task_status_enum,
+        NULL::timestamptz, NULL::timestamptz,
+        NULL,
+        '2025-09-20 16:30:00+08'::timestamptz, '2025-09-20 16:30:00+08'::timestamptz
+    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 3)
+
+    UNION ALL
+
+    -- Tasks for Client Presentation (Schedule 5)
+    SELECT
+        s.id, 'Update Slides',
+        'Revise presentation slides based on latest project data',
+        'in_progress'::task_status_enum,
+        NULL::timestamptz, NULL::timestamptz,
+        'Waiting for final data from analytics team',
+        '2025-09-20 16:30:00+08'::timestamptz, '2025-09-20 16:30:00+08'::timestamptz
+    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 4)
+
+    UNION ALL
+
+    SELECT
+        s.id, 'Practice Presentation',
+        'Rehearse presentation delivery with team',
+        'not_started'::task_status_enum,
+        NULL::timestamptz, NULL::timestamptz,
+        NULL,
+        '2025-09-20 16:30:00+08'::timestamptz, '2025-09-20 16:30:00+08'::timestamptz
+    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 4)
+
+    UNION ALL
+
+    -- Tasks for Training Session (Schedule 6)
+    SELECT
+        s.id, 'Setup Training Environment',
+        'Configure software and test systems for training',
+        'completed'::task_status_enum,
+        '2025-09-15 12:30:00+08'::timestamptz, NULL::timestamptz,
+        'All systems operational',
+        '2025-09-15 12:00:00+08'::timestamptz, '2025-09-15 12:30:00+08'::timestamptz
+    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 5)
+
+    UNION ALL
+
+    SELECT
+        s.id, 'Conduct Training',
+        'Lead training session on new software tools',
+        'completed'::task_status_enum,
+        '2025-09-15 15:00:00+08'::timestamptz, NULL::timestamptz,
+        'All participants completed training successfully',
+        '2025-09-15 13:00:00+08'::timestamptz, '2025-09-15 15:00:00+08'::timestamptz
+    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 5)
+
+    UNION ALL
+
+    -- Tasks for Workshop (Schedule 7)
+    SELECT
+        s.id, 'Reserve Venue',
+        'Book conference room for workshop',
+        'cancelled'::task_status_enum,
+        NULL::timestamptz, '2025-09-18 08:00:00+08'::timestamptz,
+        'Cancelled due to low attendance',
+        '2025-09-17 16:00:00+08'::timestamptz, '2025-09-18 08:00:00+08'::timestamptz
+    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 6)
+
+    UNION ALL
+
+    SELECT
+        s.id, 'Prepare Materials',
+        'Develop workshop handouts and slides',
+        'cancelled'::task_status_enum,
+        NULL::timestamptz, '2025-09-18 08:00:00+08'::timestamptz,
+        'Cancelled due to low attendance',
+        '2025-09-17 16:00:00+08'::timestamptz, '2025-09-18 08:00:00+08'::timestamptz
+    FROM new_schedule s WHERE s.id = (SELECT id FROM new_schedule LIMIT 1 OFFSET 6)
 
 ) task_data;
 -- +goose StatementEnd

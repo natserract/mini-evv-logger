@@ -1,4 +1,4 @@
-import type { User, Schedule, DashboardMetrics } from "@/store";
+import type { User } from "@/store";
 
 export const MOCK_USER: User = {
     id: "1",
@@ -9,7 +9,7 @@ export const MOCK_USER: User = {
     isLoggedIn: true,
 };
 
-export const MOCK_SCHEDULES: Schedule[] = [
+export const MOCK_SCHEDULES = [
     {
         id: "1",
         caregiverName: "Melisa Adam",
@@ -223,7 +223,7 @@ export const MOCK_SCHEDULES: Schedule[] = [
     },
 ];
 
-export const MOCK_METRICS: DashboardMetrics = {
+export const MOCK_METRICS = {
     missedScheduled: 7,
     upcomingToday: 12,
     completedToday: 5,

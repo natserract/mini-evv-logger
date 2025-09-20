@@ -1,50 +1,13 @@
 import { proxy } from "valtio";
-
-export interface Task {
-    id: number;
-    name: string;
-    description: string;
-    status: "pending" | "completed" | "cancelled";
-    reason?: string;
-}
-
-export interface Schedule {
-    id: string;
-    caregiverName: string;
-    serviceName: string;
-    caregiverAvatar?: string;
-    location: string;
-    date: string;
-    startTime: string;
-    endTime: string;
-    status: "scheduled" | "in-progress" | "complete" | "canceled";
-    clientEmail: string;
-    clientPhone: string;
-    address: {
-        street: string;
-        city: string;
-        state: string;
-        zipCode: string;
-    };
-    tasks: Task[];
-    serviceNotes: string;
-    clockInTime?: string;
-    clockOutTime?: string;
-}
-
-export interface DashboardMetrics {
-    missedScheduled: number;
-    upcomingToday: number;
-    completedToday: number;
-}
+import { GetSchedulesResponse, GetScheduleStatsResponse, Schedule } from "@/types/models/schedules";
 
 export const scheduleStore = proxy<{
-    schedules: Schedule[];
-    metrics: DashboardMetrics | null;
+    schedules: GetSchedulesResponse;
+    metrics: GetScheduleStatsResponse | null;
     currentSchedule: Schedule | null;
     isLoading: boolean;
-    setSchedules: (schedules: Schedule[]) => void;
-    setMetrics: (metrics: DashboardMetrics) => void;
+    setSchedules: (schedules: GetSchedulesResponse) => void;
+    setMetrics: (metrics: GetScheduleStatsResponse) => void;
     setCurrentSchedule: (schedule: Schedule | null) => void;
     setLoading: (loading: boolean) => void;
     updateScheduleInList: (updatedSchedule: Schedule) => void;
@@ -53,10 +16,10 @@ export const scheduleStore = proxy<{
     metrics: null,
     currentSchedule: null,
     isLoading: false,
-    setSchedules: (schedules: Schedule[]) => {
+    setSchedules: (schedules: GetSchedulesResponse) => {
         scheduleStore.schedules = schedules;
     },
-    setMetrics: (metrics: DashboardMetrics) => {
+    setMetrics: (metrics: GetScheduleStatsResponse) => {
         scheduleStore.metrics = metrics;
     },
     setCurrentSchedule: (schedule: Schedule | null) => {
