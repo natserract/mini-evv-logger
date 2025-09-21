@@ -14,7 +14,7 @@ timestamps and real-time location (latitude & longitude).
   - [Row Locking](#row-locking)
 - [API Endpoints](#api-endpoints)
 - [Testing](#testing)
-- [CI/CD](#ci-cd)
+- [CI/CD](#cicd)
 - [Postman Collection](#postman-collection)
 - [Development](#development)
 - [Limitations](#limitations)
@@ -164,7 +164,7 @@ go mod tidy #backend
 pnpm install #frontend
 ```
 
-**Create Database**: mini_evv
+**Create Database**: `mini_evv`
 
 **Migrate Database**:
 
@@ -194,4 +194,4 @@ docker build --build-arg GITHUB_TOKEN= \
 - Must enable billing to properly load a Google Maps iFrame. This is because the API requires an API key, which is created and managed through Google Cloud Console.
 
 ## Next
-- [ ] Periodic schedule
+- [ ] Periodic schedules
