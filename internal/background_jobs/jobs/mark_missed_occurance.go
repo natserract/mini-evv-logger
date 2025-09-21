@@ -65,14 +65,13 @@ func (job *MarkMissedOccuranceJob) Start() (err error) {
 		offset := i * batchSize
 		p.Go(func() {
 			if err := job.db.WithTx(ctx, nil, func(tx pgx.Tx) error {
-				ids, err := job.dal.MarkMissedOccurances(ctx, tx, gen.MarkMissedOccurancesParams{
+				_, err := job.dal.MarkMissedOccurances(ctx, tx, gen.MarkMissedOccurancesParams{
 					Limit:  int32(batchSize),
 					Offset: int32(offset),
 				})
 				if err != nil {
 					return err
 				}
-				job.log.Infof("mark_missed_occurance: worker %d completed with %d results", i, len(ids))
 
 				return nil
 			}); err != nil {

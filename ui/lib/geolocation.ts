@@ -136,7 +136,7 @@ function geolocationPositionToJSON(position: LocationObject): LocationObject {
 /**
  * Fallback IP-based geolocation using ip-api.com
  */
-async function getIPGeolocation(): Promise<LocationObject> {
+export async function getIPGeolocation(): Promise<LocationObject> {
     try {
         const response = await fetch("http://ip-api.com/json");
         if (!response.ok) {

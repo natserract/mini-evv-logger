@@ -3,6 +3,7 @@ import type { Task } from "@/types/models/tasks";
 
 export interface Schedule {
     id: string;
+    name: string;
     occurrence_id: string;
     status: string;
     start_date: string; // ISO date string

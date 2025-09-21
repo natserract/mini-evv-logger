@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { format } from "date-fns-tz";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -40,4 +41,13 @@ export const tryCatch = async <T, E = Error>(promise: Promise<T>): Promise<Resul
     } catch (error) {
         return { data: null, message: JSON.stringify(error), error: error as E };
     }
+};
+
+export const formatTimeToString = (t: string, timezone = "Asia/Makassar"): string => {
+    const date = new Date(`1970-01-01T${t}:00`);
+    const time = format(date, "HH.mm", {
+        timeZone: timezone,
+    });
+
+    return time;
 };

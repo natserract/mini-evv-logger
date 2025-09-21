@@ -79,6 +79,7 @@ func (h *GetScheduleHandler) Handle(ctx context.Context, query *GetSchedule) (*d
 
 	return &dtos.GetScheduleResponseDTO{
 		ID:           schedule.ScheduleID,
+		Name:         schedule.Name,
 		OccurrenceID: schedule.OccurrenceID,
 		Status:       string(schedule.Status),
 		StartDate:    startDate,

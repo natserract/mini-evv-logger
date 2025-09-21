@@ -78,6 +78,7 @@ func (h *GetSchedulesHandler) Handle(ctx context.Context, query *GetSchedules) (
 
 		results = append(results, models.ScheduleReadModel{
 			ID:           schedule.ScheduleID,
+			Name:         schedule.Name,
 			OccurrenceID: schedule.OccurrenceID,
 			Status:       string(schedule.Status),
 			StartDate:    startDate,

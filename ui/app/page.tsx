@@ -11,7 +11,8 @@ import { userStore, scheduleStore } from "@/store";
 import { useEffect, useState } from "react";
 import { getCurrentUser } from "@/apis/user";
 import { getSchedules, getScheduleStats } from "@/apis/schedules";
-import { getDeviceGeolocation } from "@/lib/geolocation";
+import { format } from "date-fns-tz";
+import { formatTimeToString } from "@/lib/utils";
 
 export default function Home() {
     const userSnap = useSnapshot(userStore);
@@ -19,9 +20,6 @@ export default function Home() {
 
     useEffect(() => {
         const loadData = async () => {
-            const location = await getDeviceGeolocation();
-            console.log("location", location);
-
             try {
                 userStore.setLoading(true);
                 scheduleStore.setLoading(true);
@@ -222,68 +220,84 @@ export default function Home() {
 
                     {/* Schedule Items */}
                     <div className="divide-y divide-gray-100">
-                        {scheduleSnap.schedules.map((schedule) => (
-                            <Link
-                                key={schedule.occurrence_id}
-                                href={`/schedule/${schedule.id}/occurance/${schedule.occurrence_id}`}
-                                className="block p-6 hover:bg-gray-50 transition-colors"
-                            >
-                                <div className="flex items-start justify-between mb-4">
-                                    <div className="flex items-center gap-3">
-                                        <Avatar className="w-10 h-10">
-                                            <AvatarImage
-                                                src={
-                                                    schedule.User?.avatar_url || "/placeholder.svg"
-                                                }
-                                            />
-                                            <AvatarFallback className="bg-gray-300 text-gray-700">
-                                                {schedule.User?.name
-                                                    .split(" ")
-                                                    .map((n) => n[0])
-                                                    .join("")}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div>
-                                            <div className="font-medium text-gray-900">
-                                                {schedule.User?.name}
-                                            </div>
-                                            <div className="text-sm text-gray-500">
-                                                schedule.serviceName
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        {getStatusBadge(schedule.status)}
-                                        <Button variant="ghost" size="sm">
-                                            <MoreHorizontal className="w-4 h-4  text-black" />
-                                        </Button>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2 text-sm text-gray-600 mb-4">
-                                    <MapPin className="w-4 h-4" />
-                                    <span>{schedule.address}</span>
-                                </div>
-                                <div className="bg-blue-50 rounded-lg p-4">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-4">
-                                            <div className="flex items-center gap-2">
-                                                <Calendar className="w-4 h-4 text-blue-600" />
-                                                <span className="text-sm text-gray-700">
-                                                    {schedule.start_date}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <Clock className="w-4 h-4 text-blue-600" />
-                                                <span className="text-sm text-gray-700">
-                                                    {schedule.start_time} - {schedule.end_time}
-                                                </span>
+                        {scheduleSnap.schedules.map((schedule) => {
+                            const startTime = formatTimeToString(
+                                schedule.start_time,
+                                schedule.time_zone
+                            );
+                            const endTime = formatTimeToString(
+                                schedule.end_time,
+                                schedule.time_zone
+                            );
+
+                            return (
+                                <Link
+                                    key={schedule.occurrence_id}
+                                    href={`/schedule/${schedule.id}/occurence/${schedule.occurrence_id}`}
+                                    className="block p-6 hover:bg-gray-50 transition-colors"
+                                >
+                                    <div className="flex items-start justify-between mb-4">
+                                        <div className="flex items-center gap-3">
+                                            <Avatar className="w-10 h-10">
+                                                <AvatarImage
+                                                    src={
+                                                        schedule.User?.avatar_url ||
+                                                        "/placeholder.svg"
+                                                    }
+                                                />
+                                                <AvatarFallback className="bg-gray-300 text-gray-700">
+                                                    {schedule.User?.name
+                                                        .split(" ")
+                                                        .map((n) => n[0])
+                                                        .join("")}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div>
+                                                <div className="font-medium text-gray-900">
+                                                    {schedule.User?.name}
+                                                </div>
+                                                <div className="text-sm text-gray-500">
+                                                    {schedule.name}
+                                                </div>
                                             </div>
                                         </div>
-                                        {getActionButton(schedule)}
+                                        <div className="flex items-center gap-2">
+                                            {getStatusBadge(schedule.status)}
+                                            <Button variant="ghost" size="sm">
+                                                <MoreHorizontal className="w-4 h-4  text-black" />
+                                            </Button>
+                                        </div>
                                     </div>
-                                </div>
-                            </Link>
-                        ))}
+                                    <div className="flex items-center gap-2 text-sm text-gray-600 mb-4">
+                                        <MapPin className="w-4 h-4" />
+                                        <span>{schedule.address}</span>
+                                    </div>
+                                    <div className="bg-blue-50 rounded-lg p-4">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-4">
+                                                <div className="flex items-center gap-2">
+                                                    <Calendar className="w-4 h-4 text-blue-600" />
+                                                    <span className="text-sm text-gray-700">
+                                                        {format(
+                                                            schedule.start_date,
+                                                            "EEE, dd MMM yyyy",
+                                                            { timeZone: schedule.time_zone }
+                                                        )}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <Clock className="w-4 h-4 text-blue-600" />
+                                                    <span className="text-sm text-gray-700">
+                                                        {startTime} - {endTime}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            {getActionButton(schedule)}
+                                        </div>
+                                    </div>
+                                </Link>
+                            );
+                        })}
                     </div>
                 </div>
 

@@ -9,6 +9,7 @@ import (
 
 type ScheduleReadModel struct {
 	ID           string    `json:"id"`
+	Name         string    `json:"name"`
 	OccurrenceID string    `json:"occurrence_id"`
 	Status       string    `json:"status"`
 	StartDate    time.Time `json:"start_date"`
