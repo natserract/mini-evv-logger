@@ -8,6 +8,20 @@ GOLANGCI_VERSION = 1.62.0
 BASE_DIRS = .
 ROOT_DIR := $(shell pwd)
 
+dev:
+	@echo "Starting development servers..."
+	@trap 'kill 0' SIGINT; \
+	bash ./scripts/run.sh core dev & \
+	pnpm dev & \
+	wait
+
+run:
+	@echo "Starting servers..."
+	@trap 'kill 0' SIGINT; \
+	bash ./scripts/run.sh core & \
+	pnpm start & \
+	wait
+
 run-api:
 	bash ./scripts/run.sh core
 
