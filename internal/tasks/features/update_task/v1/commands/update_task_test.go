@@ -52,7 +52,7 @@ func (suite *testUpdateTask) SetupSuite() {
 	suite.userID = user.ID
 
 	// Get task
-	task, err := getTaskInProgress(context.Background(), suite.db.Db)
+	task, err := getTask(context.Background(), suite.db.Db)
 	suite.NoError(err)
 	suite.taskID = task.ID
 
@@ -66,26 +66,7 @@ func TestUpdateTaskSuite(t *testing.T) {
 func (suite *testUpdateTask) TestUpdateTaskHandler_Handle() {
 	ctx := context.Background()
 
-	suite.Run("Successful transition from Not Started to In Progress", func() {
-		// Setup
-		_, err := suite.db.Db.Exec(ctx, `UPDATE tasks SET status = $1, notes = NULL, cancelled_at = NULL WHERE id = $2`,
-			string(gen.TaskStatusEnumNotStarted), suite.taskID)
-		suite.NoError(err)
-
-		resp, err := suite.handler.Handle(ctx, &UpdateTask{
-			ID:    suite.taskID,
-			Event: statemachine.TaskEventStart,
-		})
-		suite.NoError(err)
-		suite.NotNil(resp)
-
-		// Check stored task
-		task, err := suite.dal.GetTask(ctx, suite.db.Db, resp.ID)
-		suite.NoError(err)
-		suite.Equal(string(gen.TaskStatusEnumInProgress), string(task.Status))
-	})
-
-	suite.Run("Error: invalid event from not_started to completed", func() {
+	suite.Run("Successful transition from Not Started to Completed", func() {
 		// Setup
 		_, err := suite.db.Db.Exec(ctx, `UPDATE tasks SET status = $1, notes = NULL, cancelled_at = NULL WHERE id = $2`,
 			string(gen.TaskStatusEnumNotStarted), suite.taskID)
@@ -95,11 +76,30 @@ func (suite *testUpdateTask) TestUpdateTaskHandler_Handle() {
 			ID:    suite.taskID,
 			Event: statemachine.TaskEventComplete,
 		})
+		suite.NoError(err)
+		suite.NotNil(resp)
+
+		// Check stored task
+		task, err := suite.dal.GetTask(ctx, suite.db.Db, resp.ID)
+		suite.NoError(err)
+		suite.Equal(string(gen.TaskStatusEnumCompleted), string(task.Status))
+	})
+
+	suite.Run("Error: invalid event from completed to not_started", func() {
+		// Setup
+		_, err := suite.db.Db.Exec(ctx, `UPDATE tasks SET status = $1, notes = NULL, cancelled_at = NULL WHERE id = $2`,
+			string(gen.TaskStatusEnumCompleted), suite.taskID)
+		suite.NoError(err)
+
+		resp, err := suite.handler.Handle(ctx, &UpdateTask{
+			ID:    suite.taskID,
+			Event: statemachine.TaskEventStart,
+		})
 		suite.Error(err)
 		appErr, ok := err.(*apperrs.AppError)
 		suite.True(ok, "Error should be an AppError")
 		suite.Equal(
-			"invalid event complete for state not_started",
+			"invalid event start for state completed",
 			appErr.Error(),
 		)
 		suite.Nil(resp)
@@ -108,7 +108,7 @@ func (suite *testUpdateTask) TestUpdateTaskHandler_Handle() {
 	suite.Run("Error: missing notes for cancel event", func() {
 		// Setup
 		_, err := suite.db.Db.Exec(ctx, `UPDATE tasks SET status = $1, notes = NULL, cancelled_at = NULL WHERE id = $2`,
-			string(gen.TaskStatusEnumInProgress), suite.taskID)
+			string(gen.TaskStatusEnumNotStarted), suite.taskID)
 		suite.NoError(err)
 
 		resp, err := suite.handler.Handle(ctx, &UpdateTask{
@@ -127,7 +127,7 @@ func (suite *testUpdateTask) TestUpdateTaskHandler_Handle() {
 	suite.Run("Concurrency: Multiple simultaneous updates", func() {
 		// Setup: Set task to in_progress state
 		_, err := suite.db.Db.Exec(ctx, `UPDATE tasks SET status = $1, notes = NULL, cancelled_at = NULL WHERE id = $2`,
-			string(gen.TaskStatusEnumInProgress), suite.taskID)
+			string(gen.TaskStatusEnumNotStarted), suite.taskID)
 		suite.NoError(err)
 
 		const numGoroutines = 10
@@ -197,11 +197,11 @@ type getTaskRow struct {
 }
 
 // GetTaskInProgress retrieves one task with status 'in_progress' using pgxpool.Pool
-func getTaskInProgress(ctx context.Context, db postgres.DBTX) (*getTaskRow, error) {
+func getTask(ctx context.Context, db postgres.DBTX) (*getTaskRow, error) {
 	query := `
 		SELECT id, schedule_id, name, description, status, completed_at, cancelled_at, notes, created_at, updated_at
 		FROM tasks
-		WHERE status = 'in_progress'
+		WHERE status = 'not_started'
 		LIMIT 1
 	`
 	var task getTaskRow

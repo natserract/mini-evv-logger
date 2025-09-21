@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ArrowLeft, Calendar, Clock, Mail, Phone, MapPin, Check, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useSnapshot } from "valtio";
 import { userStore, scheduleStore } from "@/store";
@@ -18,6 +18,8 @@ import CancelCheckInButton from "@/components/schedules/cancel-checkin-btn";
 import CheckOutButton from "@/components/schedules/checkout-btn";
 import CompletionDialog from "@/components/schedules/completion-dialog";
 import { Schedule } from "@/types/models/schedules";
+import { updateTaskProgress } from "@/apis/tasks";
+import { UpdateTaskProgressRequest } from "@/types/models/tasks";
 
 export default function ScheduleDetails() {
     const router = useRouter();
@@ -28,23 +30,25 @@ export default function ScheduleDetails() {
     const userSnap = useSnapshot(userStore);
     const scheduleSnap = useSnapshot(scheduleStore);
     const [selectedSchedule, setSelectedSchedule] = useState<Schedule | null>(null);
+    const [reason, setReason] = useState<string>("");
+
+    const loadData = useCallback(async () => {
+        try {
+            scheduleStore.setLoading(true);
+
+            const schedule = await getScheduleById(scheduleId, occurrenceId);
+            scheduleStore.setSchedule(schedule.data!);
+            setSelectedSchedule(schedule.data!);
+        } catch (error) {
+            console.error("Error loading schedule:", error);
+        } finally {
+            scheduleStore.setLoading(false);
+        }
+    }, [scheduleId, occurrenceId]);
 
     useEffect(() => {
-        const loadData = async () => {
-            try {
-                scheduleStore.setLoading(true);
-
-                const schedule = await getScheduleById(scheduleId, occurrenceId);
-                scheduleStore.setSchedule(schedule.data!);
-                setSelectedSchedule(schedule.data!);
-            } catch (error) {
-                console.error("Error loading schedule:", error);
-            } finally {
-                scheduleStore.setLoading(false);
-            }
-        };
         loadData();
-    }, [scheduleId, occurrenceId]);
+    }, [loadData]);
 
     const [showCompletionDialog, setShowCompletionDialog] = useState(false);
 
@@ -63,12 +67,21 @@ export default function ScheduleDetails() {
         );
     }
 
-    const handleTaskAction = (taskId: string, action: "completed" | "cancelled") => {
-        // scheduleStore.updateTaskStatus(scheduleId, taskId, action);
+    const handleTaskAction = async (taskId: string, action: "complete" | "cancel") => {
+        try {
+            const response = await updateTaskProgress(taskId, {
+                event: action,
+                notes: action === "cancel" ? reason : "",
+            });
+            await loadData();
+        } catch (error) {
+            console.error(error);
+            window.alert("An error occurred while updating the task progress.");
+        }
     };
 
     const handleReasonChange = (taskId: string, reason: string) => {
-        // scheduleStore.updateTaskStatus(scheduleId, taskId, "cancelled", reason);
+        setReason(reason);
     };
 
     const handleClockOut = () => {
@@ -205,7 +218,7 @@ export default function ScheduleDetails() {
                                         <div className="flex items-center gap-4 mb-3">
                                             <button
                                                 onClick={() =>
-                                                    handleTaskAction(task.id, "completed")
+                                                    handleTaskAction(task.id, "complete")
                                                 }
                                                 className={`flex items-center gap-2 px-3 py-1 rounded text-sm font-medium transition-colors cursor-pointer ${
                                                     task.status === "completed"
@@ -220,9 +233,7 @@ export default function ScheduleDetails() {
                                             <span className="text-gray-400">|</span>
 
                                             <button
-                                                onClick={() =>
-                                                    handleTaskAction(task.id, "cancelled")
-                                                }
+                                                onClick={() => handleTaskAction(task.id, "cancel")}
                                                 className={`flex items-center gap-2 px-3 py-1 rounded text-sm font-medium transition-colors cursor-pointer ${
                                                     task.status === "cancelled"
                                                         ? "bg-red-100 text-red-700 border border-red-300"

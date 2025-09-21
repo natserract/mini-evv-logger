@@ -5,7 +5,6 @@ import "fmt"
 // Task states
 const (
 	StateNotStarted = "not_started"
-	StateInProgress = "in_progress"
 	StateCompleted  = "completed"
 	StateCancelled  = "cancelled"
 )
@@ -32,10 +31,6 @@ type TransitionCallback func(task *Task, fromState, toState string) error
 // TaskEventMap defines valid state transitions
 var TaskEventMap = map[string]map[string]string{
 	StateNotStarted: {
-		TaskEventStart:  StateInProgress,
-		TaskEventCancel: StateCancelled,
-	},
-	StateInProgress: {
 		TaskEventComplete: StateCompleted,
 		TaskEventCancel:   StateCancelled,
 	},

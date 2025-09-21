@@ -24,7 +24,6 @@ func (dto *UpdateTask) Validate() error {
 	return validation.ValidateStruct(dto,
 		validation.Field(&dto.ID, validation.Required),
 		validation.Field(&dto.Event, validation.Required, validation.In(
-			statemachine.TaskEventStart,
 			statemachine.TaskEventComplete,
 			statemachine.TaskEventCancel,
 		).Error("Invalid transition or event not found")),
