@@ -16,6 +16,7 @@ type CheckTypeEnum string
 const (
 	CheckTypeEnumCheckIn  CheckTypeEnum = "check_in"
 	CheckTypeEnumCheckOut CheckTypeEnum = "check_out"
+	CheckTypeEnumCancel   CheckTypeEnum = "cancel"
 )
 
 func (e *CheckTypeEnum) Scan(src interface{}) error {
@@ -322,24 +323,6 @@ func (ns NullTaskStatusEnum) Value() (driver.Value, error) {
 	return string(ns.TaskStatusEnum), nil
 }
 
-type OccurrenceCheckLogs struct {
-	ID           string             `json:"id"`
-	OccurrenceID string             `json:"occurrence_id"`
-	ScheduleID   string             `json:"schedule_id"`
-	CheckType    CheckTypeEnum      `json:"check_type"`
-	CheckTime    pgtype.Timestamptz `json:"check_time"`
-	Latitude     pgtype.Float8      `json:"latitude"`
-	Longitude    pgtype.Float8      `json:"longitude"`
-	Address      pgtype.Text        `json:"address"`
-	City         pgtype.Text        `json:"city"`
-	Region       pgtype.Text        `json:"region"`
-	State        pgtype.Text        `json:"state"`
-	Postcode     pgtype.Text        `json:"postcode"`
-	Country      pgtype.Text        `json:"country"`
-	Timezone     pgtype.Text        `json:"timezone"`
-	CreatedAt    pgtype.Timestamp   `json:"created_at"`
-}
-
 type ScheduleEvents struct {
 	ID         pgtype.Text        `json:"id"`
 	ScheduleID string             `json:"schedule_id"`
@@ -381,6 +364,24 @@ type ScheduleOccurrences struct {
 	CreatedAt           pgtype.Timestamp     `json:"created_at"`
 	UpdatedAt           pgtype.Timestamp     `json:"updated_at"`
 	DeletedAt           pgtype.Timestamp     `json:"deleted_at"`
+}
+
+type ScheduleOccurrencesEvents struct {
+	ID           string             `json:"id"`
+	OccurrenceID string             `json:"occurrence_id"`
+	ScheduleID   string             `json:"schedule_id"`
+	CheckType    CheckTypeEnum      `json:"check_type"`
+	CheckTime    pgtype.Timestamptz `json:"check_time"`
+	Latitude     pgtype.Float8      `json:"latitude"`
+	Longitude    pgtype.Float8      `json:"longitude"`
+	Address      pgtype.Text        `json:"address"`
+	City         pgtype.Text        `json:"city"`
+	Region       pgtype.Text        `json:"region"`
+	State        pgtype.Text        `json:"state"`
+	Postcode     pgtype.Text        `json:"postcode"`
+	Country      pgtype.Text        `json:"country"`
+	Timezone     pgtype.Text        `json:"timezone"`
+	CreatedAt    pgtype.Timestamp   `json:"created_at"`
 }
 
 type Schedules struct {

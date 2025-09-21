@@ -43,9 +43,10 @@ func (h *GetScheduleHandler) Handle(ctx context.Context, query *GetSchedule) (*d
 	}
 
 	schedule, err := h.dal.GetSchedule(ctx, h.db.Db, gen.GetScheduleParams{
-		UserID:     user.ID,
-		ScheduleID: query.ID,
-		Type:       gen.ScheduleTypeEnumOneTime, // Currently, we only use one-time schedule
+		UserID:       user.ID,
+		ScheduleID:   query.ID,
+		OccurrenceID: query.OccurrenceID,
+		Type:         gen.ScheduleTypeEnumOneTime, // Currently, we only use one-time schedule
 	})
 	if err != nil {
 		if postgres.IsNoRows(err) {
@@ -71,6 +72,7 @@ func (h *GetScheduleHandler) Handle(ctx context.Context, query *GetSchedule) (*d
 	}
 	for _, task := range tasks {
 		tasksRead = append(tasksRead, &taskModel.TaskReadModel{
+			ID:          task.ID,
 			Name:        task.Name,
 			Status:      string(task.Status),
 			Description: task.Description,
@@ -96,6 +98,7 @@ func (h *GetScheduleHandler) Handle(ctx context.Context, query *GetSchedule) (*d
 		PostCode:     schedule.Postcode.String,
 		TimeZone:     schedule.Timezone.String,
 		GMapIFrame:   schedule.GmapIframe,
+		Notes:        schedule.Notes.String,
 		User: &userModel.UserReadModel{
 			Name:           user.Name,
 			Email:          user.Email,

@@ -4,17 +4,17 @@ import { GetSchedulesResponse, GetScheduleStatsResponse, Schedule } from "@/type
 export const scheduleStore = proxy<{
     schedules: GetSchedulesResponse;
     metrics: GetScheduleStatsResponse | null;
-    currentSchedule: Schedule | null;
+    schedule: Schedule | null;
     isLoading: boolean;
     setSchedules: (schedules: GetSchedulesResponse) => void;
     setMetrics: (metrics: GetScheduleStatsResponse) => void;
-    setCurrentSchedule: (schedule: Schedule | null) => void;
+    setSchedule: (schedule: Schedule | null) => void;
     setLoading: (loading: boolean) => void;
     updateScheduleInList: (updatedSchedule: Schedule) => void;
 }>({
     schedules: [],
     metrics: null,
-    currentSchedule: null,
+    schedule: null,
     isLoading: false,
     setSchedules: (schedules: GetSchedulesResponse) => {
         scheduleStore.schedules = schedules;
@@ -22,8 +22,8 @@ export const scheduleStore = proxy<{
     setMetrics: (metrics: GetScheduleStatsResponse) => {
         scheduleStore.metrics = metrics;
     },
-    setCurrentSchedule: (schedule: Schedule | null) => {
-        scheduleStore.currentSchedule = schedule;
+    setSchedule: (schedule: Schedule | null) => {
+        scheduleStore.schedule = schedule;
     },
     setLoading: (loading: boolean) => {
         scheduleStore.isLoading = loading;

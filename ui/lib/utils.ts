@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { format } from "date-fns-tz";
+import { differenceInHours } from "date-fns";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -41,6 +42,12 @@ export const tryCatch = async <T, E = Error>(promise: Promise<T>): Promise<Resul
     } catch (error) {
         return { data: null, message: JSON.stringify(error), error: error as E };
     }
+};
+
+export const getHoursDifference = (t1: string, t2: string): number => {
+    const date1 = new Date(`1970-01-01T${t1}:00`);
+    const date2 = new Date(`1970-01-01T${t2}:00`);
+    return differenceInHours(date2, date1);
 };
 
 export const formatTimeToString = (t: string, timezone = "Asia/Makassar"): string => {

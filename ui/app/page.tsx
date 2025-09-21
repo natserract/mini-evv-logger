@@ -4,8 +4,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, MapPin, Calendar, Clock } from "lucide-react";
-import Link from "next/link";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { MoreHorizontal, MapPin, Calendar, Clock, Check, X } from "lucide-react";
 import { useSnapshot } from "valtio";
 import { userStore, scheduleStore } from "@/store";
 import { useEffect, useState } from "react";
@@ -13,10 +13,19 @@ import { getCurrentUser } from "@/apis/user";
 import { getSchedules, getScheduleStats } from "@/apis/schedules";
 import { format } from "date-fns-tz";
 import { formatTimeToString } from "@/lib/utils";
+import { Schedule } from "@/types/models/schedules";
+import { useRouter, useParams } from "next/navigation";
+import CheckInButton from "@/components/schedules/checkin-btn";
+import CompletionDialog from "@/components/schedules/completion-dialog";
+import CheckOutButton from "@/components/schedules/checkout-btn";
 
 export default function Home() {
+    const router = useRouter();
+
     const userSnap = useSnapshot(userStore);
     const scheduleSnap = useSnapshot(scheduleStore);
+    const [showCompletionDialog, setShowCompletionDialog] = useState(false);
+    const [selectedSchedule, setSelectedSchedule] = useState<Schedule | null>(null);
 
     useEffect(() => {
         const loadData = async () => {
@@ -81,44 +90,51 @@ export default function Home() {
         }
     };
 
-    const getActionButton = (schedule: any) => {
+    const handleClockOut = (schedule: Schedule) => {
+        setSelectedSchedule(schedule);
+        setShowCompletionDialog(true);
+    };
+
+    const getActionButton = (schedule: Schedule) => {
         switch (schedule.status) {
             case "scheduled":
                 return (
-                    <Button
-                        className="bg-teal-700 hover:bg-teal-800 text-white"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            // TODO: Implement with API call
-                        }}
-                    >
-                        Clock In Now
-                    </Button>
+                    <CheckInButton
+                        scheduleID={schedule.id}
+                        occurrenceID={schedule.occurrence_id}
+                        onCheckIn={() => handleScheduleRoute(schedule)}
+                    />
                 );
             case "in_progress":
                 return (
                     <div className="flex gap-2">
                         <Button
                             variant="outline"
-                            className="text-teal-700 border-teal-700 hover:bg-teal-50 bg-transparent"
-                            onClick={(e) => e.stopPropagation()}
+                            className="text-teal-700 border-teal-700 hover:bg-teal-50 bg-transparent cursor-pointer"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleScheduleRoute(schedule);
+                            }}
                         >
                             View Progress
                         </Button>
-                        <Button
-                            className="bg-teal-700 hover:bg-teal-800 text-white"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            Check-out Now
-                        </Button>
+
+                        <CheckOutButton
+                            scheduleID={schedule.id}
+                            occurrenceID={schedule.occurrence_id}
+                            onCheckOut={() => handleClockOut(schedule)}
+                        />
                     </div>
                 );
             case "completed":
                 return (
                     <Button
                         variant="outline"
-                        className="text-teal-700 border-teal-700 hover:bg-teal-50 bg-transparent"
-                        onClick={(e) => e.stopPropagation()}
+                        className="text-teal-700 border-teal-700 hover:bg-teal-50 bg-transparent cursor-pointer"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            handleScheduleRoute(schedule);
+                        }}
                     >
                         View Report
                     </Button>
@@ -126,6 +142,16 @@ export default function Home() {
             default:
                 return null;
         }
+    };
+
+    const handleGoHome = () => {
+        setShowCompletionDialog(false);
+        setSelectedSchedule(null);
+        window.location.reload();
+    };
+
+    const handleScheduleRoute = (schedule: Schedule) => {
+        router.push(`/schedule/${schedule.id}/occurrence/${schedule.occurrence_id}`);
     };
 
     if (scheduleSnap.isLoading || userSnap.isLoading) {
@@ -231,10 +257,10 @@ export default function Home() {
                             );
 
                             return (
-                                <Link
+                                <div
                                     key={schedule.occurrence_id}
-                                    href={`/schedule/${schedule.id}/occurence/${schedule.occurrence_id}`}
-                                    className="block p-6 hover:bg-gray-50 transition-colors"
+                                    onClick={() => handleScheduleRoute(schedule)}
+                                    className="block p-6 hover:bg-gray-50 transition-colors cursor-pointer"
                                 >
                                     <div className="flex items-start justify-between mb-4">
                                         <div className="flex items-center gap-3">
@@ -295,7 +321,7 @@ export default function Home() {
                                             {getActionButton(schedule)}
                                         </div>
                                     </div>
-                                </Link>
+                                </div>
                             );
                         })}
                     </div>
@@ -306,6 +332,15 @@ export default function Home() {
                     ©2025 Careviah, Inc. All rights reserved.
                 </footer>
             </main>
+
+            {/* Completion Dialog */}
+            {selectedSchedule && (
+                <CompletionDialog
+                    open={showCompletionDialog}
+                    setOpen={handleGoHome}
+                    schedule={selectedSchedule}
+                />
+            )}
         </div>
     );
 }

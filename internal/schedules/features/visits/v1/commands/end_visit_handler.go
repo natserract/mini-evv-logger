@@ -43,9 +43,10 @@ func (h *EndVisitHandler) Handle(ctx context.Context, command *EndVisit) (*dtos.
 
 	// Get schedule
 	schedule, err := h.dal.GetSchedule(ctx, h.db.Db, gen.GetScheduleParams{
-		UserID:     user.ID,
-		Type:       gen.ScheduleTypeEnumOneTime,
-		ScheduleID: command.ScheduleID,
+		UserID:       user.ID,
+		Type:         gen.ScheduleTypeEnumOneTime,
+		ScheduleID:   command.ScheduleID,
+		OccurrenceID: command.OccurrenceID,
 	})
 	if err != nil {
 		if postgres.IsNoRows(err) {
@@ -71,7 +72,15 @@ func (h *EndVisitHandler) Handle(ctx context.Context, command *EndVisit) (*dtos.
 	// Validate check-out status
 	if scheduleOccurrence.Status != gen.OccurrenceStatusEnumInProgress {
 		return nil, apperrs.NewAppError(
-			"Cannot check out. May not start yet, or already completed",
+			"The schedule is not actively yet",
+			errs.ErrInvalidRequest,
+			consts.StatusBadRequest,
+		)
+	}
+
+	if scheduleOccurrence.Status == gen.OccurrenceStatusEnumCompleted || scheduleOccurrence.Status == gen.OccurrenceStatusEnumCancelled || scheduleOccurrence.Status == gen.OccurrenceStatusEnumMissed {
+		return nil, apperrs.NewAppError(
+			"The schedule is already completed, cancelled, or missed.",
 			errs.ErrInvalidRequest,
 			consts.StatusBadRequest,
 		)

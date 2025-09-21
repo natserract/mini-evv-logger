@@ -229,6 +229,72 @@ export async function reverseGeocodeAsync(lat: number, lng: number): Promise<str
     }
 }
 
+export type PermissionExpiration = "never" | number;
+
+export type PermissionResponse = {
+    /**
+     * Determines the status of the permission.
+     */
+    status: PermissionStatus;
+    /**
+     * Determines time when the permission expires.
+     */
+    expires: PermissionExpiration;
+    /**
+     * A convenience boolean that indicates if the permission is granted.
+     */
+    granted: boolean;
+    /**
+     * Indicates if user can be asked again for specific permission.
+     * If not, one should be directed to the Settings app
+     * in order to enable/disable the permission.
+     */
+    canAskAgain: boolean;
+};
+
+export enum PermissionStatus {
+    /**
+     * User has granted the permission.
+     */
+    GRANTED = "granted",
+    /**
+     * User hasn't granted or denied the permission yet.
+     */
+    UNDETERMINED = "undetermined",
+    /**
+     * User has denied the permission.
+     */
+    DENIED = "denied",
+}
+
+/**
+ * Gets the permission details. The implementation is not very good as it actually requests
+ * for the current location, but there is no better way on web so far :(
+ */
+export async function requestPermissionsAsync(): Promise<PermissionResponse> {
+    return new Promise<PermissionResponse>((resolve) => {
+        const resolveWithStatus = (status: PermissionStatus) =>
+            resolve({
+                status,
+                granted: status === PermissionStatus.GRANTED,
+                canAskAgain: true,
+                expires: 0,
+            });
+
+        navigator.geolocation.getCurrentPosition(
+            () => resolveWithStatus(PermissionStatus.GRANTED),
+            ({ code }) => {
+                if (code === 1 /* PERMISSION_DENIED */) {
+                    resolveWithStatus(PermissionStatus.DENIED);
+                } else {
+                    resolveWithStatus(PermissionStatus.UNDETERMINED);
+                }
+            },
+            { enableHighAccuracy: false, maximumAge: Infinity }
+        );
+    });
+}
+
 export type DeviceLocation = {
     coords: { latitude: number; longitude: number };
     address: string | null;

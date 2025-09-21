@@ -43,9 +43,10 @@ func (h *StartVisitHandler) Handle(ctx context.Context, command *StartVisit) (*d
 
 	// Get schedule
 	schedule, err := h.dal.GetSchedule(ctx, h.db.Db, gen.GetScheduleParams{
-		UserID:     user.ID,
-		Type:       gen.ScheduleTypeEnumOneTime,
-		ScheduleID: command.ScheduleID,
+		UserID:       user.ID,
+		Type:         gen.ScheduleTypeEnumOneTime,
+		ScheduleID:   command.ScheduleID,
+		OccurrenceID: command.OccurrenceID,
 	})
 	if err != nil {
 		if postgres.IsNoRows(err) {
@@ -69,9 +70,9 @@ func (h *StartVisitHandler) Handle(ctx context.Context, command *StartVisit) (*d
 	}
 
 	// Validate check-in status
-	if scheduleOccurrence.Status != gen.OccurrenceStatusEnumScheduled {
+	if scheduleOccurrence.Status == gen.OccurrenceStatusEnumInProgress {
 		return nil, apperrs.NewAppError(
-			"Cannot check in. May have been already checked in, canceled or completed",
+			"The schedule already has an active visit",
 			errs.ErrInvalidRequest,
 			consts.StatusBadRequest,
 		)

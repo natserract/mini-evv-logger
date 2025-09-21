@@ -316,6 +316,7 @@ SELECT
     s.city,
     s.region,
     s.state,
+    s.notes,
     s.postcode,
     s.country
 FROM
@@ -325,6 +326,7 @@ INNER JOIN
 WHERE
     s.user_id = sqlc.arg('user_id')
     AND s.id = sqlc.arg('schedule_id')
+    AND so.id = sqlc.arg('occurrence_id')
     AND s."type" = sqlc.arg('type')
     AND so.deleted_at IS NULL
     AND s.deleted_at IS NULL;

@@ -34,8 +34,8 @@ BEGIN
         RAISE EXCEPTION 'Cannot log % for occurrence % in % status', p_check_type, p_occurrence_id, v_occurrence_status;
     END IF;
 
-    -- Insert into occurrence_check_logs
-    INSERT INTO occurrence_check_logs (
+    -- Insert into schedule_occurrences_events
+    INSERT INTO schedule_occurrences_events (
         id,
         occurrence_id,
         schedule_id,
@@ -90,6 +90,12 @@ BEGIN
             updated_at = CURRENT_TIMESTAMP
         WHERE id = p_occurrence_id
         AND check_in_time IS NOT NULL; -- Ensure check-in exists
+    ELSIF p_check_type = 'cancel' THEN
+        UPDATE schedule_occurrences
+        SET
+            status = 'scheduled',
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = p_occurrence_id;
     END IF;
 END;
 $$ LANGUAGE plpgsql;

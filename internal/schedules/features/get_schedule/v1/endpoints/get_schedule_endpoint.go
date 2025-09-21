@@ -27,28 +27,43 @@ func NewGetScheduleEndpoint(params params.SchedulesRouteParams) contracts.Endpoi
 }
 
 func (ep *getScheduleEndpoint) MapEndpoint() {
-	ep.SchedulesGroup.GET("/:id", ep.handler())
+	ep.SchedulesGroup.GET("/:id/occurrences/:occurrence_id", ep.handler())
 }
 
-func (ep *getScheduleEndpoint) getId(ctx context.Context, c *app.RequestContext) string {
+func (ep *getScheduleEndpoint) getId(ctx context.Context, c *app.RequestContext) *queries.GetSchedule {
 	scheduleIdParam := c.Param("id")
 	if scheduleIdParam == "" {
 		c.Next(ctx)
-		return ""
+		return nil
 	}
 
-	return scheduleIdParam
+	occurrenceIdParam := c.Param("occurrence_id")
+	if occurrenceIdParam == "" {
+		c.AbortWithMsg("Missing occurrence ID", consts.StatusNotFound)
+		return nil
+	}
+
+	return &queries.GetSchedule{
+		ID:           scheduleIdParam,
+		OccurrenceID: occurrenceIdParam,
+	}
 }
 
 func (ep *getScheduleEndpoint) handler() app.HandlerFunc {
 	return func(ctx context.Context, c *app.RequestContext) {
-		scheduleID := ep.getId(ctx, c)
-		if scheduleID == "" {
+		q := ep.getId(ctx, c)
+		if q == nil {
+			c.JSON(consts.StatusBadRequest, apiresponse.ErrResponse{
+				Code:    errs.ErrInvalidRequest.Error(),
+				Status:  consts.StatusBadRequest,
+				Message: "Schedule ID and Occurrence ID are required",
+			})
 			return
 		}
 
 		query, err := queries.NewGetSchedule(&queries.GetSchedule{
-			ID: scheduleID,
+			ID:           q.ID,
+			OccurrenceID: q.OccurrenceID,
 		})
 		if err != nil {
 			ep.Logger.Errorf(fmt.Sprintf("[getScheduleEndpoint_handler.StructCtx] err: %v", err))

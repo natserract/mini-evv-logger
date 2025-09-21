@@ -20,6 +20,7 @@ export interface Schedule {
     post_code: string;
     time_zone: string;
     gmap_iframe: string;
+    notes: string;
 
     // Associations
     User?: User;
@@ -33,4 +34,38 @@ export type GetScheduleStatsResponse = {
     total_missed_schedules: number;
     total_upcoming_today_schedules: number;
     total_todays_completed_schedules: number;
+};
+
+export type CheckInRequest = {
+    // Timestamp
+    check_in_time: string; // ISO 8601 date string
+
+    // Location
+    latitude: number; // required
+    longitude: number; // required
+    address: string; // required
+    city?: string;
+    region?: string;
+    state?: string;
+    country?: string;
+    post_code?: string;
+    time_zone?: string;
+    gmap_iframe?: string;
+};
+
+export type CheckOutRequest = {
+    // Timestamp
+    check_out_time: string; // ISO 8601 date string
+
+    // Location
+    latitude: number; // required
+    longitude: number; // required
+    address: string; // required
+    city?: string;
+    region?: string;
+    state?: string;
+    country?: string;
+    post_code?: string;
+    time_zone?: string;
+    gmap_iframe?: string;
 };

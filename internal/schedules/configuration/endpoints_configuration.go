@@ -50,6 +50,7 @@ func ConfigureEndpoints(
 				getScheduleEndpointV1.NewGetScheduleEndpoint(routeParams),
 				visitsEndpointV1.NewStartVisitEndpoint(routeParams),
 				visitsEndpointV1.NewEndVisitEndpoint(routeParams),
+				visitsEndpointV1.NewCancelVisitEndpoint(routeParams),
 			}
 			hertz.RegisterEndpoints(endpoint)
 

@@ -44,6 +44,13 @@ func ConfigureMediator(
 		return errors.WrapIf(err, "error while registering handlers in the mediator")
 	}
 
+	err = mediatr.RegisterRequestHandler[*visitsCommandV1.CancelVisit, *visitsDTOsV1.CancelVisitResponseDTO](
+		visitsCommandV1.NewCancelVisitHandler(cfg, log, db, dal),
+	)
+	if err != nil {
+		return errors.WrapIf(err, "error while registering handlers in the mediator")
+	}
+
 	err = mediatr.RegisterRequestHandler[*getScheduleStatsQueriesV1.GetScheduleStats, *getScheduleStatsDTOsV1.GetScheduleStatsResponseDTO](
 		getScheduleStatsQueriesV1.NewGetScheduleStatsHandler(cfg, log, db, dal),
 	)

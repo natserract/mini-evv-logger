@@ -186,11 +186,11 @@ CREATE INDEX idx_schedule_occurrences_start_date ON public.schedule_occurrences 
 CREATE INDEX idx_occurrences_occurrence_date_status ON schedule_occurrences((occurrence_start_date::timestamptz), status);  -- For today-based queries
 CREATE INDEX idx_schedules_timezone ON public.schedules (timezone) WHERE deleted_at IS NULL;
 
--- occurrence_check_logs
+-- schedule_occurrences_events
 DROP TYPE IF EXISTS check_type_enum;
-CREATE TYPE check_type_enum AS ENUM ('check_in', 'check_out');
+CREATE TYPE check_type_enum AS ENUM ('check_in', 'check_out', 'cancel');
 
-CREATE TABLE occurrence_check_logs (
+CREATE TABLE schedule_occurrences_events (
     id VARCHAR(50) DEFAULT nanoid('chk_') PRIMARY KEY,
     occurrence_id VARCHAR(50) NOT NULL REFERENCES schedule_occurrences(id) ON DELETE CASCADE,
     schedule_id VARCHAR(50) NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
@@ -212,7 +212,7 @@ CREATE TABLE occurrence_check_logs (
     )
 );
 
-CREATE INDEX idx_occurrence_check_logs_occurrence_id ON occurrence_check_logs(occurrence_id, check_time DESC);
+CREATE INDEX idx_schedule_occurrences_events_occurrence_id ON schedule_occurrences_events(occurrence_id, check_time DESC);
 
 -- tasks
 DROP TYPE IF EXISTS task_status_enum;
@@ -275,7 +275,7 @@ CREATE TABLE schedule_events (
 -- +goose Down
 -- +goose StatementBegin
 DROP TABLE schedule_events;
-DROP TABLE occurrence_check_logs;
+DROP TABLE schedule_occurrences_events;
 DROP TABLE schedule_occurrences;
 DROP TABLE tasks;
 DROP TABLE schedules;

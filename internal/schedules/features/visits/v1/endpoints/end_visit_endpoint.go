@@ -8,6 +8,7 @@ import (
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"github.com/mehdihadeli/go-mediatr"
 	"github.com/natserract/mini-evv-logger/internal/schedules/contracts/params"
+	"github.com/natserract/mini-evv-logger/internal/schedules/features/get_schedule/v1/queries"
 	"github.com/natserract/mini-evv-logger/internal/schedules/features/visits/v1/commands"
 	"github.com/natserract/mini-evv-logger/internal/schedules/features/visits/v1/dtos"
 	"github.com/natserract/mini-evv-logger/pkg/apiresponse"
@@ -27,18 +28,36 @@ func NewEndVisitEndpoint(params params.SchedulesRouteParams) contracts.Endpoint 
 }
 
 func (ep *endVisitEndpoint) MapEndpoint() {
-	ep.SchedulesGroup.POST("/:id/end", ep.handler())
+	ep.SchedulesGroup.POST("/:id/occurrences/:occurrence_id/end", ep.handler())
+}
+
+func (ep *endVisitEndpoint) getId(ctx context.Context, c *app.RequestContext) *queries.GetSchedule {
+	scheduleIdParam := c.Param("id")
+	if scheduleIdParam == "" {
+		c.Next(ctx)
+		return nil
+	}
+
+	occurrenceIdParam := c.Param("occurrence_id")
+	if occurrenceIdParam == "" {
+		c.AbortWithMsg("Missing occurrence ID", consts.StatusNotFound)
+		return nil
+	}
+
+	return &queries.GetSchedule{
+		ID:           scheduleIdParam,
+		OccurrenceID: occurrenceIdParam,
+	}
 }
 
 func (ep *endVisitEndpoint) handler() app.HandlerFunc {
 	return func(ctx context.Context, c *app.RequestContext) {
-		scheduleIDParam := c.Param("id")
-		scheduleID := scheduleIDParam
-		if scheduleID == "" {
+		q := ep.getId(ctx, c)
+		if q == nil {
 			c.JSON(consts.StatusBadRequest, apiresponse.ErrResponse{
 				Code:    errs.ErrInvalidRequest.Error(),
 				Status:  consts.StatusBadRequest,
-				Message: "Schedule ID is required",
+				Message: "Schedule ID and Occurrence ID are required",
 			})
 			return
 		}
@@ -55,8 +74,8 @@ func (ep *endVisitEndpoint) handler() app.HandlerFunc {
 		}
 
 		command, err := commands.NewEndVisit(&commands.EndVisit{
-			ScheduleID:   scheduleID,
-			OccurrenceID: request.OccurrenceID,
+			ScheduleID:   q.ID,
+			OccurrenceID: q.OccurrenceID,
 			CheckOutTime: request.CheckOutTime,
 			Latitude:     request.Latitude,
 			Longitude:    request.Longitude,

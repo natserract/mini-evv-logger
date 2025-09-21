@@ -3,8 +3,6 @@ package dtos
 import "time"
 
 type EndVisitRequestDTO struct {
-	OccurrenceID string `json:"occurrence_id" binding:"required"`
-
 	// Timestamp
 	CheckOutTime time.Time `json:"check_out_time" binding:"required"`
 

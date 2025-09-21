@@ -444,6 +444,7 @@ SELECT
     s.city,
     s.region,
     s.state,
+    s.notes,
     s.postcode,
     s.country
 FROM
@@ -453,15 +454,17 @@ INNER JOIN
 WHERE
     s.user_id = $1
     AND s.id = $2
-    AND s."type" = $3
+    AND so.id = $3
+    AND s."type" = $4
     AND so.deleted_at IS NULL
     AND s.deleted_at IS NULL
 `
 
 type GetScheduleParams struct {
-	UserID     string           `json:"user_id"`
-	ScheduleID string           `json:"schedule_id"`
-	Type       ScheduleTypeEnum `json:"type"`
+	UserID       string           `json:"user_id"`
+	ScheduleID   string           `json:"schedule_id"`
+	OccurrenceID string           `json:"occurrence_id"`
+	Type         ScheduleTypeEnum `json:"type"`
 }
 
 type GetScheduleRow struct {
@@ -485,12 +488,18 @@ type GetScheduleRow struct {
 	City                pgtype.Text          `json:"city"`
 	Region              pgtype.Text          `json:"region"`
 	State               pgtype.Text          `json:"state"`
+	Notes               pgtype.Text          `json:"notes"`
 	Postcode            pgtype.Text          `json:"postcode"`
 	Country             pgtype.Text          `json:"country"`
 }
 
 func (q *Queries) GetSchedule(ctx context.Context, db DBTX, arg GetScheduleParams) (*GetScheduleRow, error) {
-	row := db.QueryRow(ctx, getSchedule, arg.UserID, arg.ScheduleID, arg.Type)
+	row := db.QueryRow(ctx, getSchedule,
+		arg.UserID,
+		arg.ScheduleID,
+		arg.OccurrenceID,
+		arg.Type,
+	)
 	var i GetScheduleRow
 	err := row.Scan(
 		&i.OccurrenceID,
@@ -513,6 +522,7 @@ func (q *Queries) GetSchedule(ctx context.Context, db DBTX, arg GetScheduleParam
 		&i.City,
 		&i.Region,
 		&i.State,
+		&i.Notes,
 		&i.Postcode,
 		&i.Country,
 	)

@@ -26,6 +26,7 @@ type ScheduleReadModel struct {
 	PostCode     string    `json:"post_code"`
 	TimeZone     string    `json:"time_zone"`
 	GMapIFrame   string    `json:"gmap_iframe"`
+	Notes        string    `json:"notes"`
 
 	// Associations
 	User  *userModel.UserReadModel   `json:"User,omitempty"`
