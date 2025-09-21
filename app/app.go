@@ -138,6 +138,7 @@ func (a *App) RegisterRootEndpoints() fx.Option {
 							"http://localhost:3003",
 							"http://localhost:3004",
 							"http://localhost:3005",
+							"https://mini-evv-logger-ui.vercel.app",
 						},
 						AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"},
 						AllowHeaders:     []string{"*"},
