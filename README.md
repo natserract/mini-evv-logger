@@ -7,11 +7,15 @@ timestamps and real-time location (latitude & longitude).
 ## Table of Contents
 - [Features](#features)
 - [Technical Architecture](#technical-architecture)
+  - [Hertz Http](#hertz-http)
   - [Database Design](#database-design)
   - [Geolocation](#geolocation)
   - [Task Status Transition with FSM](#task-status-transition-with-fsm-finite-state-machine)
   - [Managing Schedule Lifecycle](#managing-schedule-lifecycle)
   - [Row Locking](#row-locking)
+  - [Logging](#logging)
+  - [Error Handling](#error-handling)
+  - [Error Monitoring](#error-monitoring)
 - [API Endpoints](#api-endpoints)
 - [Testing](#testing)
 - [CI/CD](#cicd)
@@ -29,6 +33,14 @@ timestamps and real-time location (latitude & longitude).
 ## Technical Architecture
 
 This project involves creating a backend system for a caregiver shift tracker where users can manage their shifts, track their visits, and monitor task progress.
+
+### Hertz Http
+
+[Hertz](https://github.com/cloudwego/hertz) is a high-performance HTTP framework for Go. It is designed to be fast, lightweight, and easy to use. It provides a simple and intuitive API for building web applications and APIs.
+
+**Benchmark**:
+
+![bench](https://github.com/cloudwego/hertz-benchmark/raw/main/images/performance-4.png)
 
 ### Database Design
 ![Database Design](https://res.cloudinary.com/dqo6txtrv/image/upload/v1758446436/Screenshot_2025-09-21_at_17.19.52_owv6qr.png)
@@ -109,6 +121,28 @@ Jobs trigger at specified intervals: every 5 minutes
 Row locking is a database mechanism used to ensure data consistency when multiple users or processes (e.g., concurrent API requests) try to update the same row simultaneously. Usecase: When a caregiver updates task status (Completed/Not Completed), locking prevents race conditions that could misreport progress on the Schedule Details page.
 
 (@see: [/schema/postgres/migrations/20250918055231_task_function.sql#L18](/schema/postgres/migrations/20250918055231_task_function.sql#L18))
+
+### Logging
+
+Zap is a structured, fast, leveled logger for Go.
+
+(@see: [pkg/logger](pkg/logger))
+
+### Error Handling
+
+```go
+if postgres.IsNoRows(err) {
+	return nil, apperrs.NewAppError("Task not found", errs.ErrDataNotFound, consts.StatusBadRequest)
+}
+```
+
+(@see: [pkg/apperrs](pkg/apperrs))
+
+### Error Monitoring
+
+I use sentry for error monitoring. Sentry is great for catching errors, stack traces, and context (user, request, tags, etc.).
+
+(@see: [pkg/sentryutil](pkg/sentryutil))
 
 ## API Endpoints
 - GET all schedule `/v1/schedules`
@@ -191,7 +225,7 @@ docker build --build-arg GITHUB_TOKEN= \
 ```
 
 ## Limitations
-- Must enable billing to properly load a Google Maps iFrame. This is because the API requires an API key, which is created and managed through Google Cloud Console.
+- Can't load Google Maps Iframe. Must enable billing to properly load a Google Maps iFrame. This is because the API requires an API key, which is created and managed through Google Cloud Console.
 
 ## Next
 - [ ] Periodic schedules
