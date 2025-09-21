@@ -45,7 +45,7 @@ runs:
 
         - name: Configure Go Private Environment
           shell: bash
-          run: echo "GOPRIVATE=github.com/natserract/davvel" >> $GITHUB_ENV
+          run: echo "GOPRIVATE=github.com/natserract/mini-evv-logger" >> $GITHUB_ENV
 
         - name: Set CGO flags
           shell: bash

@@ -15,7 +15,7 @@ ENV GITHUB_TOKEN=${GITHUB_TOKEN}
 RUN echo "Building image for: ${SERVICE_NAME}"
 
 # Private dependencies
-ENV GOPRIVATE=github.com/natserract/davvel
+ENV GOPRIVATE=github.com/natserract/mini-evv-logger
 
 # Making sure that dependency is not touched
 ENV GOFLAGS="-mod=readonly"
