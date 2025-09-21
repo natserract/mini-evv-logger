@@ -11,11 +11,13 @@ timestamps and real-time location (latitude & longitude).
   - [Geolocation](#geolocation)
   - [Task Status Transition with FSM](#task-status-transition-with-fsm-finite-state-machine)
   - [Managing Schedule Lifecycle](#managing-schedule-lifecycle)
+  - [Row Locking](#row-locking)
 - [API Endpoints](#api-endpoints)
 - [Testing](#testing)
-- [Rate Limiting](#rate-limiting)
+- [CI/CD](#ci-cd)
 - [Postman Collection](#postman-collection)
 - [Development](#development)
+- [Limitations](#limitations)
 - [Next](#next)
 
 ## Features
@@ -102,6 +104,12 @@ Jobs trigger at specified intervals: every 5 minutes
 
 (@see: [/internal/background_jobs/jobs/mark_missed_occurance.go](/internal/background_jobs/jobs/mark_missed_occurance.go))
 
+### Row Locking
+
+Row locking is a database mechanism used to ensure data consistency when multiple users or processes (e.g., concurrent API requests) try to update the same row simultaneously. Usecase: When a caregiver updates task status (Completed/Not Completed), locking prevents race conditions that could misreport progress on the Schedule Details page.
+
+(@see: [/schema/postgres/migrations/20250918055231_task_function.sql#L18](/schema/postgres/migrations/20250918055231_task_function.sql#L18))
+
 ## API Endpoints
 - GET all schedule `/v1/schedules`
 - GET today schedules `/v1/schedules?filter[today]=true`
@@ -133,12 +141,9 @@ For frontend:
 pnpm test
 ```
 
-### Rate Limiting
+## CI/CD
 
-Rate limiting is a mechanism to control the number of requests a client can make within a given time frame. It helps prevent abuse and ensures fair usage of resources.
-
-Currently I set the [rate limit](https://github.com/natserract/mini-evv-logger/blob/363ec4fe4fe96d2d191c147d2b8ee623481f8930/app/app.go#L157) maximum of 30 requests are allowed every 10 seconds for a user.
-
+(@see: [ci/cd pipeline](/.github) )
 
 ## Postman Collection
 
@@ -184,6 +189,9 @@ docker build --build-arg GITHUB_TOKEN= \
 --build-arg SERVICE_NAME=core \
 -t natserract/mini_evv . && docker run --env-file .env -p 3002:3002 -t natserract/mini_evv
 ```
+
+## Limitations
+- Must enable billing to properly load a Google Maps iFrame. This is because the API requires an API key, which is created and managed through Google Cloud Console.
 
 ## Next
 - [ ] Periodic schedule
