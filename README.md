@@ -28,7 +28,7 @@ timestamps and real-time location (latitude & longitude).
 - **Shift scheduling**: plan and assign shifts for caregivers.
 - **Clock-in / clock-out tracking**: log when caregivers start and end their shift.
 - **Task Progress Tracking**: caregivers can mark tasks as completed or not completed (with reason)
-- **Geolocation Integration**: Uses browser's Geolocation API for real-time location capture, with fallback handling
+- **Geolocation Integration**: Uses browser's Geolocation API for capture user location, with fallback handling
 
 ## Technical Architecture
 
@@ -158,8 +158,8 @@ I use sentry for error monitoring. Sentry is great for catching errors, stack tr
 
 Testing is critical to ensure reliability, The current setup includes:
 
-- [x] Unit tests using Vitest (frontend) and Go
-- [x] Integration tests using Dockertest
+- [x] Unit tests using Vitest (frontend) and Go. <sup>[geolocation.test.ts](ui/__unit_tests__/geolocation.test.ts)</sup>
+- [x] Integration tests using Dockertest <sup>[update_task_test](internal/tasks/features/update_task/v1/commands/update_task_test.go)</sup>
 
 You can run the tests locally by executing the following command:
 
