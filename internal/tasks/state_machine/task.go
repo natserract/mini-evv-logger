@@ -39,6 +39,15 @@ var TaskEventMap = map[string]map[string]string{
 		TaskEventComplete: StateCompleted,
 		TaskEventCancel:   StateCancelled,
 	},
+	// If the current task is already completed, it is still possible to cancel it
+	// as long as the schedule/occurrence is in progress.
+	// Note: Only two state transitions are allowed: completed → canceled, canceled → completed.
+	StateCompleted: {
+		TaskEventCancel: StateCancelled,
+	},
+	StateCancelled: {
+		TaskEventComplete: StateCompleted,
+	},
 }
 
 // TransitionTo processes an event, validating the transition and invoking a callback
