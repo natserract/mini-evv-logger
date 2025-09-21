@@ -11,8 +11,8 @@ CREATE OR REPLACE FUNCTION log_check_in_out(
     p_region VARCHAR(100),
     p_state VARCHAR(100),
     p_postcode VARCHAR(20),
-    p_country VARCHAR(100),
-    p_timezone VARCHAR(50)
+    p_country VARCHAR(100) DEFAULT 'Indonesia',
+    p_timezone VARCHAR(50) DEFAULT 'Asia/Makassar'
 )
 RETURNS VOID AS $$
 DECLARE
@@ -65,8 +65,8 @@ BEGIN
         p_region,
         p_state,
         p_postcode,
-        p_country,
-        p_timezone,
+        COALESCE(p_country, 'Indonesia'),
+        COALESCE(p_timezone, 'Asia/Makassar'),
         CURRENT_TIMESTAMP
     );
 
@@ -77,25 +77,87 @@ BEGIN
             check_in_time = p_check_time,
             check_in_latitude = p_latitude,
             check_in_longitude = p_longitude,
+            address = p_address,
+            city = p_city,
+            region = p_region,
+            state = p_state,
+            postcode = p_postcode,
+            country = COALESCE(p_country, 'Indonesia'),
+            timezone = COALESCE(p_timezone, 'Asia/Makassar'),
             status = 'in_progress',
             updated_at = CURRENT_TIMESTAMP
         WHERE id = p_occurrence_id;
+
+        -- Update schedules table with address fields
+        UPDATE schedules
+        SET
+            address = p_address,
+            city = p_city,
+            region = p_region,
+            state = p_state,
+            postcode = p_postcode,
+            country = COALESCE(p_country, 'Indonesia'),
+            timezone = COALESCE(p_timezone, 'Asia/Makassar'),
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = v_schedule_id;
+
     ELSIF p_check_type = 'check_out' THEN
         UPDATE schedule_occurrences
         SET
             check_out_time = p_check_time,
             check_out_latitude = p_latitude,
             check_out_longitude = p_longitude,
+            address = p_address,
+            city = p_city,
+            region = p_region,
+            state = p_state,
+            postcode = p_postcode,
+            country = COALESCE(p_country, 'Indonesia'),
+            timezone = COALESCE(p_timezone, 'Asia/Makassar'),
             status = 'completed',
             updated_at = CURRENT_TIMESTAMP
         WHERE id = p_occurrence_id
         AND check_in_time IS NOT NULL; -- Ensure check-in exists
+
+        -- Update schedules table with address fields
+        UPDATE schedules
+        SET
+            address = p_address,
+            city = p_city,
+            region = p_region,
+            state = p_state,
+            postcode = p_postcode,
+            country = COALESCE(p_country, 'Indonesia'),
+            timezone = COALESCE(p_timezone, 'Asia/Makassar'),
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = v_schedule_id;
+
     ELSIF p_check_type = 'cancel' THEN
         UPDATE schedule_occurrences
         SET
             status = 'scheduled',
+            address = p_address,
+            city = p_city,
+            region = p_region,
+            state = p_state,
+            postcode = p_postcode,
+            country = COALESCE(p_country, 'Indonesia'),
+            timezone = COALESCE(p_timezone, 'Asia/Makassar'),
             updated_at = CURRENT_TIMESTAMP
         WHERE id = p_occurrence_id;
+
+        -- Update schedules table with address fields
+        UPDATE schedules
+        SET
+            address = p_address,
+            city = p_city,
+            region = p_region,
+            state = p_state,
+            postcode = p_postcode,
+            country = COALESCE(p_country, 'Indonesia'),
+            timezone = COALESCE(p_timezone, 'Asia/Makassar'),
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = v_schedule_id;
     END IF;
 END;
 $$ LANGUAGE plpgsql;

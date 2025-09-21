@@ -185,10 +185,6 @@ export default function ScheduleDetails() {
                         <MapPin className="w-4 h-4 text-gray-500 mt-0.5" />
                         <div className="text-sm text-gray-700">
                             <div>{scheduleSnap.schedule.address},</div>
-                            <div>
-                                {scheduleSnap.schedule.city}, {scheduleSnap.schedule.state},{" "}
-                                {scheduleSnap.schedule.post_code}
-                            </div>
                         </div>
                     </div>
                 </div>
