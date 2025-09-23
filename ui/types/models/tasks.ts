@@ -7,5 +7,5 @@ export interface Task {
 
 export type UpdateTaskProgressRequest = {
     event: "start" | "complete" | "cancel";
-    notes: string;
+    notes?: string;
 };

@@ -71,7 +71,9 @@ export default function ScheduleDetails() {
         try {
             const response = await updateTaskProgress(taskId, {
                 event: action,
-                notes: action === "cancel" ? reason : "",
+                ...(action === "cancel" && {
+                    notes: reason,
+                }),
             });
             await loadData();
         } catch (error) {
